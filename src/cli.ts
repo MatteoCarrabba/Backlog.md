@@ -200,9 +200,18 @@ if (process.platform === "win32") {
 const hasInteractiveTTY = Boolean(process.stdout.isTTY && process.stdin.isTTY);
 const shouldAutoPlain = !hasInteractiveTTY;
 const plainFlagInArgv = process.argv.includes("--plain");
+const jsonFlagInArgv = process.argv.includes("--json");
 
 function isPlainRequested(options?: { plain?: boolean }): boolean {
 	return Boolean(options?.plain || plainFlagInArgv);
+}
+
+function isJsonRequested(options?: { json?: boolean }): boolean {
+	return Boolean(options?.json || jsonFlagInArgv);
+}
+
+function printJson(value: unknown): void {
+	process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
 }
 
 // Temporarily isolate BUN_OPTIONS during CLI parsing to prevent conflicts
@@ -930,6 +939,7 @@ program
 	)
 	.option("--limit <number>", "limit total results returned")
 	.option("--plain", "print plain text output instead of interactive UI")
+	.option("--json", "emit machine-readable JSON output (overrides --plain)")
 	.action(async (query: string | undefined, options) => {
 		const cwd = await requireProjectRoot();
 		const core = new Core(cwd);
@@ -994,6 +1004,12 @@ program
 			types,
 			filters,
 		});
+
+		if (isJsonRequested(options)) {
+			printJson(searchResults);
+			cleanup();
+			return;
+		}
 
 		const usePlainOutput = isPlainRequested(options) || shouldAutoPlain;
 		if (usePlainOutput) {
@@ -1165,6 +1181,7 @@ taskCmd
 	.option("--priority <priority>", "filter tasks by priority (high, medium, low)")
 	.option("--sort <field>", "sort tasks by field (priority, id)")
 	.option("--plain", "use plain text output instead of interactive UI")
+	.option("--json", "emit machine-readable JSON output (overrides --plain)")
 	.action(async (options) => {
 		const cwd = await requireProjectRoot();
 		const core = new Core(cwd);
@@ -1210,6 +1227,34 @@ taskCmd
 				cleanup();
 				return;
 			}
+		}
+
+		if (isJsonRequested(options)) {
+			const tasks = await core.queryTasks({ filters: baseFilters, includeCrossBranch: false });
+			if (parentId) {
+				const parentExists = (await core.queryTasks({ includeCrossBranch: false })).some((task) =>
+					taskIdsEqual(parentId, task.id),
+				);
+				if (!parentExists) {
+					console.error(`Parent task ${parentId} not found.`);
+					process.exitCode = 1;
+					cleanup();
+					return;
+				}
+			}
+			let sortedTasks = tasks;
+			if (options.sort) {
+				sortedTasks = sortTasks(tasks, options.sort.toLowerCase());
+			} else {
+				sortedTasks = sortTasks(tasks, "priority");
+			}
+			let filtered = sortedTasks;
+			if (parentId) {
+				filtered = filtered.filter((task) => task.parentTaskId && taskIdsEqual(parentId, task.parentTaskId));
+			}
+			printJson(filtered);
+			cleanup();
+			return;
 		}
 
 		const usePlainOutput = isPlainRequested(options) || shouldAutoPlain;
@@ -1800,6 +1845,7 @@ taskCmd
 	.command("view <taskId>")
 	.description("display task details")
 	.option("--plain", "use plain text output instead of interactive UI")
+	.option("--json", "emit machine-readable JSON output (overrides --plain)")
 	.action(async (taskId: string, options) => {
 		const cwd = await requireProjectRoot();
 		const core = new Core(cwd);
@@ -1807,12 +1853,20 @@ taskCmd
 		const task = await core.getTaskWithSubtasks(taskId, localTasks);
 		if (!task) {
 			console.error(`Task ${taskId} not found.`);
+			if (isJsonRequested(options)) {
+				process.exitCode = 1;
+			}
 			return;
 		}
 
 		const allTasks = localTasks.some((candidate) => taskIdsEqual(task.id, candidate.id))
 			? localTasks
 			: [...localTasks, task];
+
+		if (isJsonRequested(options)) {
+			printJson(task);
+			return;
+		}
 
 		// Plain text output for non-interactive environments
 		const usePlainOutput = isPlainRequested(options) || shouldAutoPlain;
@@ -1914,13 +1968,18 @@ draftCmd
 	.description("list all drafts")
 	.option("--sort <field>", "sort drafts by field (priority, id)")
 	.option("--plain", "use plain text output")
-	.action(async (options: { plain?: boolean; sort?: string }) => {
+	.option("--json", "emit machine-readable JSON output (overrides --plain)")
+	.action(async (options: { plain?: boolean; json?: boolean; sort?: string }) => {
 		const cwd = await requireProjectRoot();
 		const core = new Core(cwd);
 		await core.ensureConfigLoaded();
 		const drafts = await core.filesystem.listDrafts();
 
 		if (!drafts || drafts.length === 0) {
+			if (isJsonRequested(options)) {
+				printJson([]);
+				return;
+			}
 			console.log("No drafts found.");
 			return;
 		}
@@ -1941,6 +2000,11 @@ draftCmd
 		} else {
 			// Default to priority sorting to match web UI behavior
 			sortedDrafts = sortTasks(drafts, "priority");
+		}
+
+		if (isJsonRequested(options)) {
+			printJson(sortedDrafts);
+			return;
 		}
 
 		const usePlainOutput = isPlainRequested(options) || shouldAutoPlain;
@@ -2039,6 +2103,7 @@ draftCmd
 	.command("view <taskId>")
 	.description("display draft details")
 	.option("--plain", "use plain text output instead of interactive UI")
+	.option("--json", "emit machine-readable JSON output (overrides --plain)")
 	.action(async (taskId: string, options) => {
 		const cwd = await requireProjectRoot();
 		const core = new Core(cwd);
@@ -2047,12 +2112,23 @@ draftCmd
 
 		if (!filePath) {
 			console.error(`Draft ${taskId} not found.`);
+			if (isJsonRequested(options)) {
+				process.exitCode = 1;
+			}
 			return;
 		}
 		const draft = await core.filesystem.loadDraft(taskId);
 
 		if (!draft) {
 			console.error(`Draft ${taskId} not found.`);
+			if (isJsonRequested(options)) {
+				process.exitCode = 1;
+			}
+			return;
+		}
+
+		if (isJsonRequested(options)) {
+			printJson(draft);
 			return;
 		}
 
@@ -2110,7 +2186,8 @@ milestoneCmd
 	.description("list milestones with completion status")
 	.option("--show-completed", "show completed milestones")
 	.option("--plain", "use plain text output")
-	.action(async (options: { showCompleted?: boolean; plain?: boolean }) => {
+	.option("--json", "emit machine-readable JSON output (overrides --plain)")
+	.action(async (options: { showCompleted?: boolean; plain?: boolean; json?: boolean }) => {
 		const cwd = await requireProjectRoot();
 		const core = new Core(cwd);
 		await core.ensureConfigLoaded();
@@ -2127,6 +2204,23 @@ milestoneCmd
 		const buckets = buildMilestoneBuckets(tasks, milestones, statuses, { archivedMilestoneIds, archivedMilestones });
 		const active = buckets.filter((bucket) => !bucket.isNoMilestone && !bucket.isCompleted);
 		const completed = buckets.filter((bucket) => !bucket.isNoMilestone && bucket.isCompleted);
+
+		if (isJsonRequested(options)) {
+			const toJsonBucket = (bucket: (typeof buckets)[number]) => ({
+				id: bucket.milestone ?? null,
+				label: bucket.label,
+				isCompleted: bucket.isCompleted,
+				total: bucket.total,
+				doneCount: bucket.doneCount,
+				progress: bucket.progress,
+				statusCounts: bucket.statusCounts,
+				taskIds: bucket.tasks.map((t) => t.id),
+			});
+			const includeCompleted = options.showCompleted || process.argv.includes("--show-completed");
+			const output = includeCompleted ? [...active, ...completed] : active;
+			printJson(output.map(toJsonBucket));
+			return;
+		}
 
 		const formatBucket = (bucket: (typeof buckets)[number]) => {
 			const id = bucket.milestone ?? bucket.label;
@@ -2429,10 +2523,15 @@ docCmd
 docCmd
 	.command("list")
 	.option("--plain", "use plain text output instead of interactive UI")
+	.option("--json", "emit machine-readable JSON output (overrides --plain)")
 	.action(async (options) => {
 		const cwd = await requireProjectRoot();
 		const core = new Core(cwd);
 		const docs = await core.filesystem.listDocuments();
+		if (isJsonRequested(options)) {
+			printJson(docs);
+			return;
+		}
 		if (docs.length === 0) {
 			console.log("No docs found.");
 			return;
@@ -2469,10 +2568,21 @@ docCmd
 docCmd
 	.command("view <docId>")
 	.description("view a document")
-	.action(async (docId: string) => {
+	.option("--json", "emit machine-readable JSON output")
+	.action(async (docId: string, options: { json?: boolean }) => {
 		const cwd = await requireProjectRoot();
 		const core = new Core(cwd);
 		try {
+			if (isJsonRequested(options)) {
+				const document = await core.getDocument(docId);
+				if (!document) {
+					console.error(`Document ${docId} not found.`);
+					process.exitCode = 1;
+					return;
+				}
+				printJson(document);
+				return;
+			}
 			const content = await core.getDocumentContent(docId);
 			if (content === null) {
 				console.error(`Document ${docId} not found.`);
@@ -2481,6 +2591,9 @@ docCmd
 			await scrollableViewer(content);
 		} catch {
 			console.error(`Document ${docId} not found.`);
+			if (isJsonRequested(options)) {
+				process.exitCode = 1;
+			}
 		}
 	});
 
@@ -2598,6 +2711,7 @@ sequenceCmd
 	.command("list")
 	.description("list sequences (interactive by default; use --plain for text output)")
 	.option("--plain", "use plain text output instead of interactive UI")
+	.option("--json", "emit machine-readable JSON output (overrides --plain)")
 	.action(async (options) => {
 		const cwd = await requireProjectRoot();
 		const core = new Core(cwd);
@@ -2605,6 +2719,35 @@ sequenceCmd
 		// Exclude tasks marked as Done from sequences (case-insensitive)
 		const activeTasks = tasks.filter((t) => (t.status || "").toLowerCase() !== "done");
 		const { unsequenced, sequences } = computeSequences(activeTasks);
+
+		if (isJsonRequested(options)) {
+			// Build dependency graph: blocks = reverse of depends_on within active task set
+			const activeIds = new Set(activeTasks.map((t) => t.id));
+			const blocksMap = new Map<string, string[]>();
+			for (const t of activeTasks) {
+				for (const dep of t.dependencies || []) {
+					if (!activeIds.has(dep)) continue;
+					const list = blocksMap.get(dep) || [];
+					list.push(t.id);
+					blocksMap.set(dep, list);
+				}
+			}
+			const toEntry = (t: Task) => ({
+				id: t.id,
+				title: t.title,
+				depends_on: (t.dependencies || []).filter((dep) => activeIds.has(dep)),
+				blocks: blocksMap.get(t.id) || [],
+			});
+			const output = {
+				unsequenced: unsequenced.map(toEntry),
+				sequences: sequences.map((seq) => ({
+					index: seq.index,
+					tasks: seq.tasks.map(toEntry),
+				})),
+			};
+			printJson(output);
+			return;
+		}
 
 		const usePlainOutput = isPlainRequested(options) || shouldAutoPlain;
 		if (usePlainOutput) {
