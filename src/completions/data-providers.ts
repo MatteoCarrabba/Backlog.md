@@ -81,8 +81,8 @@ export async function getAssignees(): Promise<string[]> {
 		const tasks = await core.filesystem.listTasks();
 		const assignees = new Set<string>();
 		for (const task of tasks) {
-			for (const assignee of task.assignee) {
-				assignees.add(assignee);
+			if (task.assignee) {
+				assignees.add(task.assignee);
 			}
 		}
 		return Array.from(assignees).sort();

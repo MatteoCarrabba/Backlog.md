@@ -14,7 +14,8 @@ import { parseTask } from "../markdown/parser.ts";
 import type { BacklogConfig, Task } from "../types/index.ts";
 import { buildPathIdRegex, normalizeId } from "../utils/prefix-config.ts";
 import { normalizeTaskId, normalizeTaskIdentity } from "../utils/task-path.ts";
-import type { TaskDirectoryType } from "./cross-branch-tasks.ts";
+
+export type TaskDirectoryType = "task" | "draft" | "archived" | "completed";
 
 /** Default prefix for tasks */
 const DEFAULT_TASK_PREFIX = "task";
@@ -47,12 +48,10 @@ function getTaskTypeFromPath(path: string, backlogDir: string): TaskDirectoryTyp
 }
 
 /**
- * Get the appropriate loading message based on remote operations configuration
+ * Get the appropriate loading message.
  */
-export function getTaskLoadingMessage(config: BacklogConfig | null): string {
-	return config?.remoteOperations === false
-		? "Loading tasks from local branches..."
-		: "Loading tasks from local and remote branches...";
+export function getTaskLoadingMessage(_config: BacklogConfig | null): string {
+	return "Loading tasks from local and remote branches...";
 }
 
 interface RemoteIndexEntry {
@@ -198,10 +197,6 @@ async function hydrateTasks(
 				const content = await git.showFile(w.ref, w.path);
 				const task = normalizeTaskIdentity(parseTask(content));
 				if (task) {
-					// Mark as remote source and branch
-					task.source = "remote";
-					// Extract branch name from ref (e.g., "origin/main" -> "main")
-					task.branch = w.ref.replace("origin/", "");
 					result.push(task);
 				}
 			} catch (error) {
@@ -395,10 +390,6 @@ export async function findTaskInRemoteBranches(
 		const ref = `origin/${best.branch}`;
 		const content = await git.showFile(ref, best.path);
 		const task = normalizeTaskIdentity(parseTask(content));
-		if (task) {
-			task.source = "remote";
-			task.branch = best.branch;
-		}
 		return task;
 	} catch (error) {
 		if (process.env.DEBUG) {
@@ -454,10 +445,6 @@ export async function findTaskInLocalBranches(
 		// Hydrate the task
 		const content = await git.showFile(best.branch, best.path);
 		const task = normalizeTaskIdentity(parseTask(content));
-		if (task) {
-			task.source = "local-branch";
-			task.branch = best.branch;
-		}
 		return task;
 	} catch (error) {
 		if (process.env.DEBUG) {
@@ -481,18 +468,12 @@ export async function loadRemoteTasks(
 	backlogDir: string = DEFAULT_DIRECTORIES.BACKLOG,
 ): Promise<Task[]> {
 	try {
-		// Skip remote operations if disabled
-		if (userConfig?.remoteOperations === false) {
-			onProgress?.("Remote operations disabled - skipping remote tasks");
-			return [];
-		}
-
 		// Fetch remote branches
 		onProgress?.("Fetching remote branches...");
 		await gitOps.fetch();
 
 		// Use recent branches only for better performance
-		const days = userConfig?.activeBranchDays ?? 30;
+		const days = 30;
 		const branches = await gitOps.listRecentRemoteBranches(days);
 
 		if (branches.length === 0) {
@@ -618,7 +599,7 @@ export async function loadLocalBranchTasks(
 		}
 
 		// Get recent local branches (excludes remote refs)
-		const days = userConfig?.activeBranchDays ?? 30;
+		const days = 30;
 		const allBranches = await gitOps.listRecentBranches(days);
 
 		// Filter to only local branches (not origin/*)
@@ -707,11 +688,6 @@ export async function loadLocalBranchTasks(
 
 		// Hydrate the tasks - note: ref is the branch name directly (not origin/)
 		const hydratedTasks = await hydrateTasks(gitOps, winners);
-
-		// Mark these as coming from local branches
-		for (const task of hydratedTasks) {
-			task.source = "local-branch";
-		}
 
 		onProgress?.(`Loaded ${hydratedTasks.length} tasks from other local branches`);
 		return hydratedTasks;

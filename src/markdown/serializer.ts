@@ -36,8 +36,7 @@ export function serializeTask(task: Task): string {
 		id: task.id,
 		title: task.title,
 		status: task.status,
-		assignee: task.assignee,
-		...(task.reporter && { reporter: task.reporter }),
+		...(task.assignee && { assignee: task.assignee }),
 		created_date: task.createdDate,
 		...(task.updatedDate && { updated_date: task.updatedDate }),
 		labels: task.labels,
@@ -49,8 +48,8 @@ export function serializeTask(task: Task): string {
 		...(task.parentTaskId && { parent_task_id: task.parentTaskId }),
 		...(task.subtasks && task.subtasks.length > 0 && { subtasks: task.subtasks }),
 		...(task.priority && { priority: task.priority }),
+		...(task.quadrant && { quadrant: task.quadrant }),
 		...(task.ordinal !== undefined && { ordinal: task.ordinal }),
-		...(task.onStatusChange && { onStatusChange: task.onStatusChange }),
 	};
 
 	let contentBody = task.rawContent ?? "";

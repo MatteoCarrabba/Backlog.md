@@ -38,8 +38,8 @@ function preprocessFrontmatter(frontmatter: string): string {
 	return frontmatter
 		.split(/\r?\n/) // Handle both Windows (\r\n) and Unix (\n) line endings
 		.map((line) => {
-			// Handle both assignee and reporter fields that start with @
-			const match = line.match(/^(\s*(?:assignee|reporter):\s*)(.*)$/);
+			// Handle assignee field that may start with @
+			const match = line.match(/^(\s*assignee:\s*)(.*)$/);
 			if (!match) return line;
 
 			const prefix = match[1] ?? "";
@@ -152,6 +152,13 @@ export function parseTask(content: string): Task {
 	const validatedPriority =
 		priority && validPriorities.includes(priority) ? (priority as "high" | "medium" | "low") : undefined;
 
+	// Validate quadrant field (Q1-Q4)
+	const rawQuadrant = frontmatter.quadrant ? String(frontmatter.quadrant).toUpperCase() : undefined;
+	const validatedQuadrant =
+		rawQuadrant === "Q1" || rawQuadrant === "Q2" || rawQuadrant === "Q3" || rawQuadrant === "Q4"
+			? (rawQuadrant as "Q1" | "Q2" | "Q3" | "Q4")
+			: undefined;
+
 	// Parse structured acceptance criteria (checked/text/index) from all sections
 	const structuredCriteria: AcceptanceCriterion[] = AcceptanceCriteriaManager.parseAllCriteria(rawContent);
 	const structuredDefinitionOfDone: AcceptanceCriterion[] = DefinitionOfDoneManager.parseAllCriteria(rawContent);
@@ -167,11 +174,12 @@ export function parseTask(content: string): Task {
 		title: String(frontmatter.title || ""),
 		status: String(frontmatter.status || ""),
 		assignee: Array.isArray(frontmatter.assignee)
-			? frontmatter.assignee.map(String)
+			? frontmatter.assignee.length > 0
+				? String(frontmatter.assignee[0])
+				: undefined
 			: frontmatter.assignee
-				? [String(frontmatter.assignee)]
-				: [],
-		reporter: frontmatter.reporter ? String(frontmatter.reporter) : undefined,
+				? String(frontmatter.assignee)
+				: undefined,
 		createdDate: normalizeDate(frontmatter.created_date),
 		updatedDate: frontmatter.updated_date ? normalizeDate(frontmatter.updated_date) : undefined,
 		labels: Array.isArray(frontmatter.labels) ? frontmatter.labels.map(String) : [],
@@ -190,8 +198,8 @@ export function parseTask(content: string): Task {
 		parentTaskId: frontmatter.parent_task_id ? String(frontmatter.parent_task_id) : undefined,
 		subtasks: Array.isArray(frontmatter.subtasks) ? frontmatter.subtasks.map(String) : undefined,
 		priority: validatedPriority,
+		quadrant: validatedQuadrant,
 		ordinal: frontmatter.ordinal !== undefined ? Number(frontmatter.ordinal) : undefined,
-		onStatusChange: frontmatter.onStatusChange ? String(frontmatter.onStatusChange) : undefined,
 	};
 }
 

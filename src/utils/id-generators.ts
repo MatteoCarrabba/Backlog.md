@@ -14,14 +14,7 @@ export async function generateNextDocId(core: Core): Promise<string> {
 	try {
 		const backlogDir = core.filesystem.backlogDirName;
 
-		// Skip remote operations if disabled
-		if (config?.remoteOperations === false) {
-			if (process.env.DEBUG) {
-				console.log("Remote operations disabled - generating ID from local documents only");
-			}
-		} else {
-			await core.gitOps.fetch();
-		}
+		await core.gitOps.fetch();
 
 		const branches = await core.gitOps.listAllBranches();
 
@@ -87,14 +80,7 @@ export async function generateNextDecisionId(core: Core): Promise<string> {
 	try {
 		const backlogDir = core.filesystem.backlogDirName;
 
-		// Skip remote operations if disabled
-		if (config?.remoteOperations === false) {
-			if (process.env.DEBUG) {
-				console.log("Remote operations disabled - generating ID from local decisions only");
-			}
-		} else {
-			await core.gitOps.fetch();
-		}
+		await core.gitOps.fetch();
 
 		const branches = await core.gitOps.listAllBranches();
 

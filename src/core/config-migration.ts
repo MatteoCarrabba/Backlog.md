@@ -14,11 +14,8 @@ export function migrateConfig(config: Partial<BacklogConfig>): BacklogConfig {
 		maxColumnWidth: 80,
 		autoOpenBrowser: true,
 		defaultPort: 6420,
-		remoteOperations: true,
 		autoCommit: false,
 		bypassGitHooks: false,
-		checkActiveBranches: true,
-		activeBranchDays: 30,
 	};
 
 	// Merge provided config with defaults, ensuring all fields exist
@@ -48,7 +45,6 @@ export function needsMigration(config: Partial<BacklogConfig>): boolean {
 		{ field: "statuses", hasDefault: true },
 		{ field: "defaultPort", hasDefault: true },
 		{ field: "autoOpenBrowser", hasDefault: true },
-		{ field: "remoteOperations", hasDefault: true },
 		{ field: "autoCommit", hasDefault: true },
 	];
 

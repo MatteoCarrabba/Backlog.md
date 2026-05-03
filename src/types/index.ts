@@ -23,12 +23,20 @@ export interface AcceptanceCriterionInput {
 	checked?: boolean;
 }
 
+/**
+ * Eisenhower-matrix quadrant from the 7 Habits framework.
+ * - Q1: urgent + important
+ * - Q2: not-urgent + important (the productive quadrant)
+ * - Q3: urgent + not-important
+ * - Q4: neither urgent nor important
+ */
+export type Quadrant = "Q1" | "Q2" | "Q3" | "Q4";
+
 export interface Task {
 	id: string;
 	title: string;
 	status: TaskStatus;
-	assignee: string[];
-	reporter?: string;
+	assignee?: string;
 	createdDate: string;
 	updatedDate?: string;
 	labels: string[];
@@ -51,14 +59,12 @@ export interface Task {
 	subtasks?: string[];
 	subtaskSummaries?: Array<{ id: string; title: string }>;
 	priority?: "high" | "medium" | "low";
-	branch?: string;
+	/** Eisenhower-matrix quadrant (7 Habits): Q1 urgent+important, Q2 not-urgent+important (productive), Q3 urgent+not-important, Q4 neither. */
+	quadrant?: Quadrant;
 	ordinal?: number;
 	filePath?: string;
 	// Metadata fields
 	lastModified?: Date;
-	source?: "local" | "remote" | "completed" | "local-branch";
-	/** Optional per-task callback command to run on status change (overrides global config) */
-	onStatusChange?: string;
 }
 
 export interface MilestoneBucket {
@@ -80,10 +86,12 @@ export interface MilestoneSummary {
 }
 
 /**
- * Check if a task is locally editable (not from a remote or other local branch)
+ * Check if a task is locally editable. With the simplified single-branch
+ * single-user schema all tasks are editable; the helper is kept for API
+ * stability with callers that still gate on it.
  */
-export function isLocalEditableTask(task: Task): boolean {
-	return task.source === undefined || task.source === "local" || task.source === "completed";
+export function isLocalEditableTask(_task: Task): boolean {
+	return true;
 }
 
 export interface TaskCreateInput {
@@ -91,10 +99,11 @@ export interface TaskCreateInput {
 	description?: string;
 	status?: TaskStatus;
 	priority?: "high" | "medium" | "low";
+	quadrant?: Quadrant;
 	ordinal?: number;
 	milestone?: string;
 	labels?: string[];
-	assignee?: string[];
+	assignee?: string;
 	dependencies?: string[];
 	references?: string[];
 	documentation?: string[];
@@ -114,11 +123,12 @@ export interface TaskUpdateInput {
 	description?: string;
 	status?: TaskStatus;
 	priority?: "high" | "medium" | "low";
+	quadrant?: Quadrant | null;
 	milestone?: string | null;
 	labels?: string[];
 	addLabels?: string[];
 	removeLabels?: string[];
-	assignee?: string[];
+	assignee?: string;
 	ordinal?: number;
 	dependencies?: string[];
 	addDependencies?: string[];
@@ -281,7 +291,6 @@ export interface PrefixConfig {
 export interface BacklogConfig {
 	projectName: string;
 	defaultAssignee?: string;
-	defaultReporter?: string;
 	statuses: string[];
 	labels: string[];
 	/** @deprecated Milestones are sourced from milestone files, not config. */
@@ -294,15 +303,12 @@ export interface BacklogConfig {
 	defaultEditor?: string;
 	autoOpenBrowser?: boolean;
 	defaultPort?: number;
-	remoteOperations?: boolean;
 	autoCommit?: boolean;
 	/** Disable all Git integration for filesystem-only projects. */
 	filesystemOnly?: boolean;
 	zeroPaddedIds?: number;
 	includeDateTimeInDates?: boolean; // Whether to include time in new dates
 	bypassGitHooks?: boolean;
-	checkActiveBranches?: boolean; // Check task states across active branches (default: true)
-	activeBranchDays?: number; // How many days a branch is considered active (default: 30)
 	/** Project-relative backlog folder when config is stored at project root in backlog.config.yml. */
 	backlogDirectory?: string;
 	/** Global callback command to run on any task status change. Supports $TASK_ID, $OLD_STATUS, $NEW_STATUS, $TASK_TITLE variables. */

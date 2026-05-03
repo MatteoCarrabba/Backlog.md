@@ -554,7 +554,7 @@ function toInitialWizardValues(input: { title?: string } & Partial<Task>): TaskW
 		description: input.description ?? "",
 		status: input.status ?? "",
 		priority: input.priority ?? "",
-		assignee: formatListInput(input.assignee),
+		assignee: input.assignee ?? "",
 		labels: formatListInput(input.labels),
 		acceptanceCriteria: formatChecklistInput(input.acceptanceCriteriaItems),
 		definitionOfDone: formatChecklistInput(input.definitionOfDoneItems),
@@ -584,7 +584,7 @@ export async function runTaskCreateWizard(
 
 	const priority = values.priority.trim();
 	const parsedPriority = priority.length > 0 ? (priority as WizardPriority) : undefined;
-	const assignee = parseListInput(values.assignee);
+	const assignee = values.assignee.trim();
 	const labels = parseListInput(values.labels);
 	const references = parseListInput(values.references);
 	const documentation = parseListInput(values.documentation);
@@ -643,9 +643,9 @@ export async function runTaskEditWizard(
 		updateInput.priority = values.priority as WizardPriority;
 	}
 
-	const initialAssignee = parseListInput(initial.assignee);
-	const nextAssignee = parseListInput(values.assignee);
-	if (!areStringArraysEqual(initialAssignee, nextAssignee)) {
+	const initialAssignee = initial.assignee.trim();
+	const nextAssignee = values.assignee.trim();
+	if (initialAssignee !== nextAssignee) {
 		updateInput.assignee = nextAssignee;
 	}
 

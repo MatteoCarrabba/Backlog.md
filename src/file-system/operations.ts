@@ -400,7 +400,7 @@ export class FileSystem {
 
 		if (filter?.assignee) {
 			const assignee = filter.assignee;
-			tasks = tasks.filter((t) => t.assignee.includes(assignee));
+			tasks = tasks.filter((t) => t.assignee === assignee);
 		}
 
 		return sortByTaskId(tasks);
@@ -1351,9 +1351,6 @@ ${description || `Milestone: ${title}`}`,
 				case "default_assignee":
 					config.defaultAssignee = value.replace(/['"]/g, "");
 					break;
-				case "default_reporter":
-					config.defaultReporter = value.replace(/['"]/g, "");
-					break;
 				case "default_status":
 					config.defaultStatus = value.replace(/['"]/g, "");
 					break;
@@ -1387,9 +1384,6 @@ ${description || `Milestone: ${title}`}`,
 				case "default_port":
 					config.defaultPort = Number.parseInt(value, 10);
 					break;
-				case "remote_operations":
-					config.remoteOperations = value.toLowerCase() === "true";
-					break;
 				case "auto_commit":
 					config.autoCommit = value.toLowerCase() === "true";
 					break;
@@ -1402,12 +1396,6 @@ ${description || `Milestone: ${title}`}`,
 					break;
 				case "bypass_git_hooks":
 					config.bypassGitHooks = value.toLowerCase() === "true";
-					break;
-				case "check_active_branches":
-					config.checkActiveBranches = value.toLowerCase() === "true";
-					break;
-				case "active_branch_days":
-					config.activeBranchDays = Number.parseInt(value, 10);
 					break;
 				case "onStatusChange":
 				case "on_status_change":
@@ -1427,7 +1415,6 @@ ${description || `Milestone: ${title}`}`,
 		return {
 			projectName: config.projectName || "",
 			defaultAssignee: config.defaultAssignee,
-			defaultReporter: config.defaultReporter,
 			statuses: config.statuses || [...DEFAULT_STATUSES],
 			labels: config.labels || [],
 			definitionOfDone: config.definitionOfDone,
@@ -1437,13 +1424,10 @@ ${description || `Milestone: ${title}`}`,
 			defaultEditor: config.defaultEditor,
 			autoOpenBrowser: config.autoOpenBrowser,
 			defaultPort: config.defaultPort,
-			remoteOperations: config.remoteOperations,
 			autoCommit: config.autoCommit,
 			filesystemOnly: config.filesystemOnly,
 			zeroPaddedIds: config.zeroPaddedIds,
 			bypassGitHooks: config.bypassGitHooks,
-			checkActiveBranches: config.checkActiveBranches,
-			activeBranchDays: config.activeBranchDays,
 			onStatusChange: config.onStatusChange,
 			prefixes: config.prefixes,
 			backlogDirectory: config.backlogDirectory,
@@ -1455,7 +1439,6 @@ ${description || `Milestone: ${title}`}`,
 		const lines = [
 			`project_name: "${config.projectName}"`,
 			...(config.defaultAssignee ? [`default_assignee: "${config.defaultAssignee}"`] : []),
-			...(config.defaultReporter ? [`default_reporter: "${config.defaultReporter}"`] : []),
 			...(config.defaultStatus ? [`default_status: "${config.defaultStatus}"`] : []),
 			`statuses: [${config.statuses.map((s) => `"${s}"`).join(", ")}]`,
 			`labels: [${config.labels.map((l) => `"${l}"`).join(", ")}]`,
@@ -1467,15 +1450,10 @@ ${description || `Milestone: ${title}`}`,
 			...(config.defaultEditor ? [`default_editor: "${config.defaultEditor}"`] : []),
 			...(typeof config.autoOpenBrowser === "boolean" ? [`auto_open_browser: ${config.autoOpenBrowser}`] : []),
 			...(config.defaultPort ? [`default_port: ${config.defaultPort}`] : []),
-			...(typeof config.remoteOperations === "boolean" ? [`remote_operations: ${config.remoteOperations}`] : []),
 			...(typeof config.autoCommit === "boolean" ? [`auto_commit: ${config.autoCommit}`] : []),
 			...(typeof config.filesystemOnly === "boolean" ? [`filesystem_only: ${config.filesystemOnly}`] : []),
 			...(typeof config.zeroPaddedIds === "number" ? [`zero_padded_ids: ${config.zeroPaddedIds}`] : []),
 			...(typeof config.bypassGitHooks === "boolean" ? [`bypass_git_hooks: ${config.bypassGitHooks}`] : []),
-			...(typeof config.checkActiveBranches === "boolean"
-				? [`check_active_branches: ${config.checkActiveBranches}`]
-				: []),
-			...(typeof config.activeBranchDays === "number" ? [`active_branch_days: ${config.activeBranchDays}`] : []),
 			...(config.onStatusChange ? [`onStatusChange: '${config.onStatusChange}'`] : []),
 			...(config.prefixes?.task ? [`task_prefix: "${config.prefixes.task}"`] : []),
 			...(config.backlogDirectory ? [`backlog_directory: "${config.backlogDirectory}"`] : []),

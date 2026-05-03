@@ -153,12 +153,11 @@ Project: ${projectName}
 			const taskIdPrefix = isSubtask ? "└─ " : "";
 			const taskIdUpper = task.id.toUpperCase();
 
-			// Format assignees in brackets or empty string if none
+			// Format assignee or empty string if none
 			// Add @ prefix only if not already present
-			const assigneesText =
-				task.assignee && task.assignee.length > 0
-					? ` [${task.assignee.map((a) => (a.startsWith("@") ? a : `@${a}`)).join(", ")}]`
-					: "";
+			const assigneesText = task.assignee
+				? ` [${task.assignee.startsWith("@") ? task.assignee : `@${task.assignee}`}]`
+				: "";
 
 			// Format labels with # prefix and italic or empty string if none
 			const labelsText =
@@ -303,7 +302,7 @@ function generateMilestoneSection(milestone: string, tasks: Task[], statuses: st
 		const statusTasks = groupedTasks.get(status) || [];
 		const taskLines = statusTasks.map((t) => {
 			const id = t.id.toUpperCase();
-			const assignees = t.assignee?.length ? ` [@${t.assignee.join(", @")}]` : "";
+			const assignees = t.assignee ? ` [@${t.assignee}]` : "";
 			return `  - **${id}** - ${t.title}${assignees}`;
 		});
 		return `### ${status} (${statusTasks.length})\n${taskLines.length > 0 ? taskLines.join("\n") : "  (empty)"}`;

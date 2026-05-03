@@ -111,7 +111,7 @@ function buildSearchableTask(task: Task): SearchableTask {
 	if (task.implementationPlan) bodyParts.push(task.implementationPlan);
 	if (task.implementationNotes) bodyParts.push(task.implementationNotes);
 	if (task.labels?.length) bodyParts.push(task.labels.join(" "));
-	if (task.assignee?.length) bodyParts.push(task.assignee.join(" "));
+	if (task.assignee) bodyParts.push(task.assignee);
 	if (task.modifiedFiles?.length) bodyParts.push(task.modifiedFiles.join(" "));
 
 	return {

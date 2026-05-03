@@ -246,14 +246,6 @@ export class GitOperations {
 	}
 
 	async fetch(remote = "origin"): Promise<void> {
-		// Check if remote operations are disabled
-		if (this.config?.remoteOperations === false) {
-			if (process.env.DEBUG) {
-				console.warn("Remote operations are disabled in config. Skipping fetch.");
-			}
-			return;
-		}
-
 		// Preflight: skip if repository has no remotes configured
 		const hasRemotes = await this.hasAnyRemote();
 		if (!hasRemotes) {
@@ -427,11 +419,7 @@ export class GitOperations {
 			const since = new Date();
 			since.setDate(since.getDate() - daysAgo);
 
-			// Build refs to check based on remoteOperations config
-			const refs = ["refs/heads"];
-			if (this.config?.remoteOperations !== false) {
-				refs.push("refs/remotes/origin");
-			}
+			const refs = ["refs/heads", "refs/remotes/origin"];
 
 			// Get local and remote branches with commit dates
 			const { stdout } = await this.execGit(
@@ -483,11 +471,7 @@ export class GitOperations {
 			return [];
 		}
 		try {
-			// Use -a flag only if remote operations are enabled
-			const branchArgs =
-				this.config?.remoteOperations === false
-					? ["branch", "--format=%(refname:short)"]
-					: ["branch", "-a", "--format=%(refname:short)"];
+			const branchArgs = ["branch", "-a", "--format=%(refname:short)"];
 
 			const { stdout } = await this.execGit(branchArgs, { readOnly: true });
 			return stdout

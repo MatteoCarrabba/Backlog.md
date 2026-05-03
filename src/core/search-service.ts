@@ -227,7 +227,7 @@ export class SearchService {
 			task,
 			statusLower: task.status.toLowerCase(),
 			priorityLower: task.priority ? (task.priority.toLowerCase() as SearchPriorityFilter) : undefined,
-			assigneesLower: (task.assignee ?? []).map((assignee) => assignee.toLowerCase()),
+			assigneesLower: task.assignee ? [task.assignee.toLowerCase()] : [],
 			labelsLower: (task.labels || []).map((label) => label.toLowerCase()),
 			idVariants: createTaskIdVariants(task.id),
 			dependencyIds: (task.dependencies ?? []).flatMap((dependency) => createTaskIdVariants(dependency)),

@@ -47,9 +47,9 @@ function formatPriority(priority?: "high" | "medium" | "low"): string | null {
 	return label;
 }
 
-function formatAssignees(assignee?: string[]): string | null {
-	if (!assignee || assignee.length === 0) return null;
-	return assignee.map((a) => (a.startsWith("@") ? a : `@${a}`)).join(", ");
+function formatAssignees(assignee?: string): string | null {
+	if (!assignee) return null;
+	return assignee.startsWith("@") ? assignee : `@${assignee}`;
 }
 
 function formatSubtaskLines(subtasks: Array<{ id: string; title: string }>): string[] {
@@ -83,11 +83,6 @@ export function formatTaskPlainText(task: Task, options: TaskPlainTextOptions = 
 	const assigneeText = formatAssignees(task.assignee);
 	if (assigneeText) {
 		lines.push(`Assignee: ${assigneeText}`);
-	}
-
-	if (task.reporter) {
-		const reporter = task.reporter.startsWith("@") ? task.reporter : `@${task.reporter}`;
-		lines.push(`Reporter: ${reporter}`);
 	}
 
 	lines.push(`Created: ${formatDateForDisplay(task.createdDate)}`);

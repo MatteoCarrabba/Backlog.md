@@ -106,7 +106,7 @@ export class ContentStore {
 		}
 		if (filter?.assignee) {
 			const assignee = filter.assignee;
-			tasks = tasks.filter((task) => task.assignee.includes(assignee));
+			tasks = tasks.filter((task) => task.assignee === assignee);
 		}
 		if (filter?.priority) {
 			const priority = filter.priority.toLowerCase();

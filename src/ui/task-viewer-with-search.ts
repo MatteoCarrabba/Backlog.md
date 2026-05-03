@@ -767,8 +767,8 @@ export async function viewTaskEnhanced(
 			itemRenderer: (task: Task) => {
 				const statusIcon = formatStatusWithIcon(task.status);
 				const statusColor = getStatusColor(task.status);
-				const assigneeText = task.assignee?.length
-					? ` {cyan-fg}${task.assignee[0]?.startsWith("@") ? task.assignee[0] : `@${task.assignee[0]}`}{/}`
+				const assigneeText = task.assignee
+					? ` {cyan-fg}${task.assignee.startsWith("@") ? task.assignee : `@${task.assignee}`}{/}`
 					: "";
 				const labelsText = task.labels?.length ? ` {yellow-fg}[${task.labels.join(", ")}]{/}` : "";
 				const priorityText = getPriorityDisplay(task.priority);
@@ -1036,8 +1036,7 @@ export async function viewTaskEnhanced(
 		try {
 			const result = await core.editTaskInTui(selectedTask.id, screen, selectedTask);
 			if (result.reason === "read_only") {
-				const branchInfo = result.task?.branch ? ` in branch ${result.task.branch}` : "";
-				showTransientHelp(` {red-fg}Task is read-only${branchInfo}.{/}`);
+				showTransientHelp(" {red-fg}Task is read-only.{/}");
 				return;
 			}
 			if (result.reason === "editor_failed") {
@@ -1107,12 +1106,6 @@ export async function viewTaskEnhanced(
 	};
 
 	const applyTaskLifecycleShortcut = async (task: Task, action: "complete" | "archive") => {
-		if (task.branch) {
-			const verb = action === "complete" ? "complete" : "archive";
-			showTransientHelp(` {red-fg}Cannot ${verb} task from branch "${task.branch}".{/}`);
-			return;
-		}
-
 		const confirmed = await runWithModalGuard(() =>
 			openConfirmPopup({
 				screen,
@@ -1350,16 +1343,12 @@ function generateDetailContent(
 		const priorityText = task.priority.charAt(0).toUpperCase() + task.priority.slice(1);
 		metadata.push(`{bold}Priority:{/bold} ${priorityText}${priorityDisplay}`);
 	}
-	if (task.assignee?.length) {
-		const assigneeList = task.assignee.map((a) => (a.startsWith("@") ? a : `@${a}`)).join(", ");
-		metadata.push(`{bold}Assignee:{/bold} {cyan-fg}${assigneeList}{/}`);
+	if (task.assignee) {
+		const assigneeText = task.assignee.startsWith("@") ? task.assignee : `@${task.assignee}`;
+		metadata.push(`{bold}Assignee:{/bold} {cyan-fg}${assigneeText}{/}`);
 	}
 	if (task.labels?.length) {
 		metadata.push(`{bold}Labels:{/bold} ${task.labels.map((l) => `{yellow-fg}[${l}]{/}`).join(" ")}`);
-	}
-	if (task.reporter) {
-		const reporterText = task.reporter.startsWith("@") ? task.reporter : `@${task.reporter}`;
-		metadata.push(`{bold}Reporter:{/bold} {cyan-fg}${reporterText}{/}`);
 	}
 	if (task.milestone) {
 		const milestoneLabel = resolveMilestoneLabel ? resolveMilestoneLabel(task.milestone) : task.milestone;

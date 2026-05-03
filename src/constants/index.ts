@@ -60,9 +60,6 @@ export const WRAP_LIMIT = 72;
  * Shared between CLI and browser wizard to ensure consistent defaults.
  */
 export const DEFAULT_INIT_CONFIG = {
-	checkActiveBranches: true,
-	remoteOperations: true,
-	activeBranchDays: 30,
 	bypassGitHooks: false,
 	autoCommit: false,
 	filesystemOnly: false,

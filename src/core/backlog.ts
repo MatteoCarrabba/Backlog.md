@@ -243,7 +243,7 @@ export class Core {
 		}
 		if (filters.assignee) {
 			const assigneeLower = filters.assignee.toLowerCase();
-			result = result.filter((task) => (task.assignee ?? []).some((value) => value.toLowerCase() === assigneeLower));
+			result = result.filter((task) => (task.assignee ?? "").toLowerCase() === assigneeLower);
 		}
 		if (filters.priority) {
 			const priorityLower = String(filters.priority).toLowerCase();
@@ -438,11 +438,8 @@ export class Core {
 		const localTask = await this.fs.loadTask(taskId);
 		if (localTask) return localTask;
 
-		// Check config for remote operations
 		const config = await this.fs.loadConfig();
-		if (config?.checkActiveBranches === false) return null;
-
-		const sinceDays = config?.activeBranchDays ?? 30;
+		const sinceDays = 30;
 		const taskPrefix = config?.prefixes?.task ?? "task";
 
 		// For cross-branch search, normalize with configured prefix
@@ -457,9 +454,6 @@ export class Core {
 			taskPrefix,
 		);
 		if (localBranchTask) return localBranchTask;
-
-		// Skip remote if disabled
-		if (config?.remoteOperations === false) return null;
 
 		// Try remote branches
 		return await findTaskInRemoteBranches(
@@ -874,8 +868,8 @@ export class Core {
 			});
 		}
 
-		// If cross-branch checking is enabled, scan other branches for task states
-		if (config?.checkActiveBranches !== false) {
+		// Scan other branches for task states
+		{
 			const branchStateEntries: BranchTaskStateEntry[] = [];
 			const backlogDir = await this.getBacklogDirectoryName();
 
@@ -973,7 +967,7 @@ export class Core {
 		const entityType = isDraft ? EntityType.Draft : EntityType.Task;
 
 		const normalizedLabels = normalizeStringList(input.labels) ?? [];
-		const normalizedAssignees = normalizeStringList(input.assignee) ?? [];
+		const normalizedAssignee = input.assignee?.trim() || undefined;
 		const normalizedDependencies = normalizeDependencies(input.dependencies);
 		const normalizedReferences = normalizeStringList(input.references) ?? [];
 		const normalizedDocumentation = normalizeStringList(input.documentation) ?? [];
@@ -1031,7 +1025,7 @@ export class Core {
 				id,
 				title: input.title.trim(),
 				status: resolvedStatus,
-				assignee: normalizedAssignees,
+				...(normalizedAssignee && { assignee: normalizedAssignee }),
 				labels: normalizedLabels,
 				dependencies: validDependencies,
 				references: normalizedReferences,
@@ -1184,8 +1178,8 @@ export class Core {
 		}
 
 		if (input.assignee !== undefined) {
-			const sanitizedAssignee = normalizeStringList(input.assignee) ?? [];
-			if (!stringArraysEqual(sanitizedAssignee, task.assignee ?? [])) {
+			const sanitizedAssignee = input.assignee.trim() || undefined;
+			if (sanitizedAssignee !== (task.assignee ?? undefined)) {
 				task.assignee = sanitizedAssignee;
 				mutated = true;
 			}
@@ -1779,8 +1773,7 @@ export class Core {
 	private async executeStatusChangeCallback(task: Task, oldStatus: string, newStatus: string): Promise<void> {
 		const config = await this.fs.loadConfig();
 
-		// Per-task callback takes precedence over global config
-		const callbackCommand = task.onStatusChange ?? config?.onStatusChange;
+		const callbackCommand = config?.onStatusChange;
 		if (!callbackCommand) {
 			return;
 		}
@@ -1870,13 +1863,6 @@ export class Core {
 		const movedTask = validTasks.find((t) => t.id === taskId);
 		if (!movedTask) {
 			throw new Error(`Task ${taskId} not found while reordering`);
-		}
-
-		// Reject reordering tasks from other branches - they can only be modified in their source branch
-		if (movedTask.branch) {
-			throw new Error(
-				`Task ${taskId} exists in branch "${movedTask.branch}" and cannot be reordered from the current branch. Switch to that branch to modify it.`,
-			);
 		}
 
 		const hasTargetMilestone = params.targetMilestone !== undefined;
@@ -2474,7 +2460,7 @@ export class Core {
 	async editTaskInTui(taskId: string, screen: BlessedScreen, selectedTask?: Task): Promise<TuiTaskEditResult> {
 		const contextualTask = selectedTask && taskIdsEqual(selectedTask.id, taskId) ? selectedTask : undefined;
 
-		if (contextualTask && (!isLocalEditableTask(contextualTask) || contextualTask.branch)) {
+		if (contextualTask && !isLocalEditableTask(contextualTask)) {
 			return { changed: false, task: contextualTask, reason: "read_only" };
 		}
 
@@ -2482,7 +2468,7 @@ export class Core {
 		if (!resolvedTask) {
 			return { changed: false, reason: "not_found" };
 		}
-		if (!isLocalEditableTask(resolvedTask) || resolvedTask.branch) {
+		if (!isLocalEditableTask(resolvedTask)) {
 			return { changed: false, task: resolvedTask, reason: "read_only" };
 		}
 
@@ -2604,28 +2590,21 @@ export class Core {
 		]);
 
 		// Load remote tasks and local branch tasks in parallel
-		// Skip entirely when cross-branch scanning is disabled
-		let remoteTasks: Task[] = [];
-		let localBranchTasks: Task[] = [];
-		let branchStateEntries: BranchTaskStateEntry[] | undefined;
-
-		if (config?.checkActiveBranches !== false) {
-			const backlogDir = await this.getBacklogDirectoryName();
-			branchStateEntries = [];
-			[remoteTasks, localBranchTasks] = await Promise.all([
-				loadRemoteTasks(this.git, config, progressCallback, localTasks, branchStateEntries, false, backlogDir),
-				loadLocalBranchTasks(this.git, config, progressCallback, localTasks, branchStateEntries, false, backlogDir),
-			]);
-		}
+		const backlogDir = await this.getBacklogDirectoryName();
+		const branchStateEntries: BranchTaskStateEntry[] = [];
+		const [remoteTasks, localBranchTasks] = await Promise.all([
+			loadRemoteTasks(this.git, config, progressCallback, localTasks, branchStateEntries, false, backlogDir),
+			loadLocalBranchTasks(this.git, config, progressCallback, localTasks, branchStateEntries, false, backlogDir),
+		]);
 		progressCallback?.("Loaded tasks");
 
 		// Create map with local tasks
-		const tasksById = new Map<string, Task>(localTasks.map((t) => [t.id, { ...t, source: "local" }]));
+		const tasksById = new Map<string, Task>(localTasks.map((t) => [t.id, t]));
 
 		// Add completed tasks to the map
 		for (const completedTask of completedTasks) {
 			if (!tasksById.has(completedTask.id)) {
-				tasksById.set(completedTask.id, { ...completedTask, source: "completed" });
+				tasksById.set(completedTask.id, completedTask);
 			}
 		}
 
@@ -2654,14 +2633,11 @@ export class Core {
 
 		// Get all tasks as array
 		const tasks = Array.from(tasksById.values());
-		let activeTasks: Task[];
-
-		if (config?.checkActiveBranches === false) {
-			activeTasks = tasks;
-		} else {
-			progressCallback?.("Applying latest task states from branch scans...");
-			activeTasks = filterTasksByStateSnapshots(tasks, buildLatestStateMap(branchStateEntries || [], localTasks));
-		}
+		progressCallback?.("Applying latest task states from branch scans...");
+		const activeTasks = filterTasksByStateSnapshots(
+			tasks,
+			buildLatestStateMap(branchStateEntries, localTasks),
+		);
 
 		// Load drafts
 		progressCallback?.("Loading drafts...");
@@ -2701,36 +2677,29 @@ export class Core {
 		}
 
 		// Load tasks from remote branches and other local branches in parallel
-		// Skip entirely when cross-branch scanning is disabled
-		let remoteTasks: Task[] = [];
-		let localBranchTasks: Task[] = [];
-		let branchStateEntries: BranchTaskStateEntry[] | undefined;
-
-		if (config?.checkActiveBranches !== false) {
-			progressCallback?.(getTaskLoadingMessage(config));
-			branchStateEntries = [];
-			const backlogDir = await this.getBacklogDirectoryName();
-			[remoteTasks, localBranchTasks] = await Promise.all([
-				loadRemoteTasks(
-					this.git,
-					config,
-					progressCallback,
-					localTasks,
-					branchStateEntries,
-					includeCompleted,
-					backlogDir,
-				),
-				loadLocalBranchTasks(
-					this.git,
-					config,
-					progressCallback,
-					localTasks,
-					branchStateEntries,
-					includeCompleted,
-					backlogDir,
-				),
-			]);
-		}
+		progressCallback?.(getTaskLoadingMessage(config));
+		const branchStateEntries: BranchTaskStateEntry[] = [];
+		const backlogDir = await this.getBacklogDirectoryName();
+		const [remoteTasks, localBranchTasks] = await Promise.all([
+			loadRemoteTasks(
+				this.git,
+				config,
+				progressCallback,
+				localTasks,
+				branchStateEntries,
+				includeCompleted,
+				backlogDir,
+			),
+			loadLocalBranchTasks(
+				this.git,
+				config,
+				progressCallback,
+				localTasks,
+				branchStateEntries,
+				includeCompleted,
+				backlogDir,
+			),
+		]);
 
 		// Check for cancellation after loading
 		if (abortSignal?.aborted) {
@@ -2738,12 +2707,12 @@ export class Core {
 		}
 
 		// Create map with local tasks (current branch filesystem)
-		const tasksById = new Map<string, Task>(localTasks.map((t) => [t.id, { ...t, source: "local" }]));
+		const tasksById = new Map<string, Task>(localTasks.map((t) => [t.id, t]));
 
 		// Add local completed tasks when requested
 		if (includeCompleted) {
 			for (const completedTask of completedTasks) {
-				tasksById.set(completedTask.id, { ...completedTask, source: "completed" });
+				tasksById.set(completedTask.id, completedTask);
 			}
 		}
 
@@ -2792,47 +2761,30 @@ export class Core {
 
 		let filteredTasks: Task[];
 
-		if (config?.checkActiveBranches === false) {
-			filteredTasks = tasks;
+		progressCallback?.("Applying latest task states from branch scans...");
+		if (!includeCompleted) {
+			filteredTasks = filterTasksByStateSnapshots(tasks, buildLatestStateMap(branchStateEntries, localTasks));
 		} else {
-			progressCallback?.("Applying latest task states from branch scans...");
-			if (!includeCompleted) {
-				filteredTasks = filterTasksByStateSnapshots(tasks, buildLatestStateMap(branchStateEntries || [], localTasks));
-			} else {
-				const stateEntries = branchStateEntries || [];
-				for (const completedTask of completedTasks) {
-					if (!completedTask.id) continue;
-					const lastModified = completedTask.updatedDate ? new Date(completedTask.updatedDate) : new Date(0);
-					stateEntries.push({
-						id: completedTask.id,
-						type: "completed",
-						branch: "local",
-						path: "",
-						lastModified,
-					});
-				}
-
-				const latestState = buildLatestStateMap(stateEntries, localTasks);
-				const completedIds = new Set<string>();
-				for (const [id, entry] of latestState) {
-					if (entry.type === "completed") {
-						completedIds.add(id);
-					}
-				}
-
-				filteredTasks = tasks
-					.filter((task) => {
-						const latest = latestState.get(task.id);
-						if (!latest) return true;
-						return latest.type === "task" || latest.type === "completed";
-					})
-					.map((task) => {
-						if (!completedIds.has(task.id)) {
-							return task;
-						}
-						return { ...task, source: "completed" };
-					});
+			const stateEntries = branchStateEntries;
+			for (const completedTask of completedTasks) {
+				if (!completedTask.id) continue;
+				const lastModified = completedTask.updatedDate ? new Date(completedTask.updatedDate) : new Date(0);
+				stateEntries.push({
+					id: completedTask.id,
+					type: "completed",
+					branch: "local",
+					path: "",
+					lastModified,
+				});
 			}
+
+			const latestState = buildLatestStateMap(stateEntries, localTasks);
+
+			filteredTasks = tasks.filter((task) => {
+				const latest = latestState.get(task.id);
+				if (!latest) return true;
+				return latest.type === "task" || latest.type === "completed";
+			});
 		}
 
 		return filteredTasks;
