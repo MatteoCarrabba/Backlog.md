@@ -2823,12 +2823,6 @@ configCmd
 				case "maxColumnWidth":
 					console.log(config.maxColumnWidth?.toString() || "");
 					break;
-				case "defaultPort":
-					console.log(config.defaultPort?.toString() || "");
-					break;
-				case "autoOpenBrowser":
-					console.log(config.autoOpenBrowser?.toString() || "");
-					break;
 				case "autoCommit":
 					console.log(config.autoCommit?.toString() || "");
 					break;
@@ -2844,7 +2838,7 @@ configCmd
 				default:
 					console.error(`Unknown config key: ${key}`);
 					console.error(
-						"Available keys: defaultEditor, projectName, defaultStatus, statuses, labels, milestones, definitionOfDone, dateFormat, maxColumnWidth, defaultPort, autoOpenBrowser, autoCommit, filesystemOnly, bypassGitHooks, zeroPaddedIds",
+						"Available keys: defaultEditor, projectName, defaultStatus, statuses, labels, milestones, definitionOfDone, dateFormat, maxColumnWidth, autoCommit, filesystemOnly, bypassGitHooks, zeroPaddedIds",
 					);
 					process.exit(1);
 			}
@@ -2898,27 +2892,6 @@ configCmd
 						process.exit(1);
 					}
 					config.maxColumnWidth = width;
-					break;
-				}
-				case "autoOpenBrowser": {
-					const boolValue = value.toLowerCase();
-					if (boolValue === "true" || boolValue === "1" || boolValue === "yes") {
-						config.autoOpenBrowser = true;
-					} else if (boolValue === "false" || boolValue === "0" || boolValue === "no") {
-						config.autoOpenBrowser = false;
-					} else {
-						console.error("autoOpenBrowser must be true or false");
-						process.exit(1);
-					}
-					break;
-				}
-				case "defaultPort": {
-					const port = Number.parseInt(value, 10);
-					if (Number.isNaN(port) || port < 1 || port > 65535) {
-						console.error("defaultPort must be a valid port number (1-65535)");
-						process.exit(1);
-					}
-					config.defaultPort = port;
 					break;
 				}
 				case "autoCommit": {
@@ -3000,7 +2973,7 @@ configCmd
 				default:
 					console.error(`Unknown config key: ${key}`);
 					console.error(
-						"Available keys: defaultEditor, projectName, defaultStatus, dateFormat, maxColumnWidth, autoOpenBrowser, defaultPort, autoCommit, filesystemOnly, bypassGitHooks, zeroPaddedIds",
+						"Available keys: defaultEditor, projectName, defaultStatus, dateFormat, maxColumnWidth, autoCommit, filesystemOnly, bypassGitHooks, zeroPaddedIds",
 					);
 					process.exit(1);
 			}
@@ -3038,8 +3011,6 @@ configCmd
 			console.log(`  definitionOfDone: [${(config.definitionOfDone ?? []).join(", ")}]`);
 			console.log(`  dateFormat: ${config.dateFormat}`);
 			console.log(`  maxColumnWidth: ${config.maxColumnWidth || "(not set)"}`);
-			console.log(`  autoOpenBrowser: ${config.autoOpenBrowser ?? "(not set)"}`);
-			console.log(`  defaultPort: ${config.defaultPort ?? "(not set)"}`);
 			console.log(`  autoCommit: ${config.autoCommit ?? "(not set)"}`);
 			console.log(`  filesystemOnly: ${config.filesystemOnly ?? "false"}`);
 			console.log(`  bypassGitHooks: ${config.bypassGitHooks ?? "(not set)"}`);

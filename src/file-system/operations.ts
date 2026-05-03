@@ -1378,12 +1378,6 @@ ${description || `Milestone: ${title}`}`,
 				case "default_editor":
 					config.defaultEditor = value.replace(/["']/g, "");
 					break;
-				case "auto_open_browser":
-					config.autoOpenBrowser = value.toLowerCase() === "true";
-					break;
-				case "default_port":
-					config.defaultPort = Number.parseInt(value, 10);
-					break;
 				case "auto_commit":
 					config.autoCommit = value.toLowerCase() === "true";
 					break;
@@ -1422,8 +1416,6 @@ ${description || `Milestone: ${title}`}`,
 			dateFormat: config.dateFormat || "yyyy-mm-dd",
 			maxColumnWidth: config.maxColumnWidth,
 			defaultEditor: config.defaultEditor,
-			autoOpenBrowser: config.autoOpenBrowser,
-			defaultPort: config.defaultPort,
 			autoCommit: config.autoCommit,
 			filesystemOnly: config.filesystemOnly,
 			zeroPaddedIds: config.zeroPaddedIds,
@@ -1448,8 +1440,6 @@ ${description || `Milestone: ${title}`}`,
 			`date_format: ${config.dateFormat}`,
 			...(config.maxColumnWidth ? [`max_column_width: ${config.maxColumnWidth}`] : []),
 			...(config.defaultEditor ? [`default_editor: "${config.defaultEditor}"`] : []),
-			...(typeof config.autoOpenBrowser === "boolean" ? [`auto_open_browser: ${config.autoOpenBrowser}`] : []),
-			...(config.defaultPort ? [`default_port: ${config.defaultPort}`] : []),
 			...(typeof config.autoCommit === "boolean" ? [`auto_commit: ${config.autoCommit}`] : []),
 			...(typeof config.filesystemOnly === "boolean" ? [`filesystem_only: ${config.filesystemOnly}`] : []),
 			...(typeof config.zeroPaddedIds === "number" ? [`zero_padded_ids: ${config.zeroPaddedIds}`] : []),

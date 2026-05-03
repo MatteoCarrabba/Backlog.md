@@ -65,8 +65,6 @@ export const DEFAULT_INIT_CONFIG = {
 	filesystemOnly: false,
 	zeroPaddedIds: undefined as number | undefined,
 	defaultEditor: undefined as string | undefined,
-	defaultPort: 6420,
-	autoOpenBrowser: true,
 } as const;
 
 export * from "../guidelines/index.ts";

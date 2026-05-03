@@ -12,8 +12,6 @@ export function migrateConfig(config: Partial<BacklogConfig>): BacklogConfig {
 		labels: [],
 		dateFormat: "YYYY-MM-DD",
 		maxColumnWidth: 80,
-		autoOpenBrowser: true,
-		defaultPort: 6420,
 		autoCommit: false,
 		bypassGitHooks: false,
 	};
@@ -43,8 +41,6 @@ export function needsMigration(config: Partial<BacklogConfig>): boolean {
 	const expectedFieldsWithDefaults = [
 		{ field: "projectName", hasDefault: true },
 		{ field: "statuses", hasDefault: true },
-		{ field: "defaultPort", hasDefault: true },
-		{ field: "autoOpenBrowser", hasDefault: true },
 		{ field: "autoCommit", hasDefault: true },
 	];
 

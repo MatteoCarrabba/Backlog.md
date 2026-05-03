@@ -301,8 +301,6 @@ export interface BacklogConfig {
 	maxColumnWidth?: number;
 	taskResolutionStrategy?: "most_recent" | "most_progressed";
 	defaultEditor?: string;
-	autoOpenBrowser?: boolean;
-	defaultPort?: number;
 	autoCommit?: boolean;
 	/** Disable all Git integration for filesystem-only projects. */
 	filesystemOnly?: boolean;

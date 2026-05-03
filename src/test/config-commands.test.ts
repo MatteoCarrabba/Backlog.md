@@ -29,10 +29,10 @@ describe("Config commands", () => {
 		const listOutput = await $`bun ${CLI_PATH} config list`.cwd(TEST_DIR).text();
 		expect(listOutput).toContain("Configuration:");
 
-		await $`bun ${CLI_PATH} config set defaultPort 7001`.cwd(TEST_DIR).quiet();
+		await $`bun ${CLI_PATH} config set maxColumnWidth 100`.cwd(TEST_DIR).quiet();
 
-		const portOutput = await $`bun ${CLI_PATH} config get defaultPort`.cwd(TEST_DIR).text();
-		expect(portOutput.trim()).toBe("7001");
+		const widthOutput = await $`bun ${CLI_PATH} config get maxColumnWidth`.cwd(TEST_DIR).text();
+		expect(widthOutput.trim()).toBe("100");
 	});
 
 	it("surfaces milestones in config get/list from milestone files", async () => {
