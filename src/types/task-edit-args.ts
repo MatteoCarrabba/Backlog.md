@@ -3,6 +3,7 @@ export interface TaskEditArgs {
 	description?: string;
 	status?: string;
 	priority?: "high" | "medium" | "low";
+	quadrant?: "Q1" | "Q2" | "Q3" | "Q4";
 	milestone?: string | null;
 	labels?: string[];
 	addLabels?: string[];

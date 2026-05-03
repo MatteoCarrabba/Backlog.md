@@ -782,6 +782,7 @@ taskCmd
 	.option("-s, --status <status>")
 	.option("-l, --labels <labels>")
 	.option("--priority <priority>", "set task priority (high, medium, low)")
+	.option("--quadrant <quadrant>", "set Eisenhower quadrant (Q1, Q2, Q3, Q4)")
 	.option("--plain", "use plain text output after creating")
 	.option("--ac <criteria>", "add acceptance criteria (can be used multiple times)", createMultiValueAccumulator())
 	.option(
@@ -897,6 +898,7 @@ taskCmd
 				modifiedFiles: parseDelimitedStringList(options.modifiedFile),
 				parentTaskId: options.parent ? String(options.parent) : undefined,
 				priority: options.priority ? (String(options.priority).toLowerCase() as "high" | "medium" | "low") : undefined,
+				quadrant: options.quadrant ? (String(options.quadrant).toUpperCase() as "Q1" | "Q2" | "Q3" | "Q4") : undefined,
 				...(ordinalValue !== undefined ? { ordinal: ordinalValue } : {}),
 				milestone,
 				implementationPlan: options.plan ? String(options.plan) : undefined,
@@ -1483,6 +1485,7 @@ taskCmd
 	.option("-s, --status <status>")
 	.option("-l, --label <labels>")
 	.option("--priority <priority>", "set task priority (high, medium, low)")
+	.option("--quadrant <quadrant>", "set Eisenhower quadrant (Q1, Q2, Q3, Q4)")
 	.option("--ordinal <number>", "set task ordinal for custom ordering")
 	.option("-m, --milestone <milestone>", "assign task to milestone by ID or title")
 	.option("--clear-milestone", "clear task milestone assignment")
@@ -1746,6 +1749,9 @@ taskCmd
 		}
 		if (normalizedPriority) {
 			editArgs.priority = normalizedPriority;
+		}
+		if (typeof options.quadrant === "string") {
+			editArgs.quadrant = String(options.quadrant).toUpperCase() as "Q1" | "Q2" | "Q3" | "Q4";
 		}
 		if (ordinalValue !== undefined) {
 			editArgs.ordinal = ordinalValue;
