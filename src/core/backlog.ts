@@ -2634,10 +2634,7 @@ export class Core {
 		// Get all tasks as array
 		const tasks = Array.from(tasksById.values());
 		progressCallback?.("Applying latest task states from branch scans...");
-		const activeTasks = filterTasksByStateSnapshots(
-			tasks,
-			buildLatestStateMap(branchStateEntries, localTasks),
-		);
+		const activeTasks = filterTasksByStateSnapshots(tasks, buildLatestStateMap(branchStateEntries, localTasks));
 
 		// Load drafts
 		progressCallback?.("Loading drafts...");
@@ -2681,15 +2678,7 @@ export class Core {
 		const branchStateEntries: BranchTaskStateEntry[] = [];
 		const backlogDir = await this.getBacklogDirectoryName();
 		const [remoteTasks, localBranchTasks] = await Promise.all([
-			loadRemoteTasks(
-				this.git,
-				config,
-				progressCallback,
-				localTasks,
-				branchStateEntries,
-				includeCompleted,
-				backlogDir,
-			),
+			loadRemoteTasks(this.git, config, progressCallback, localTasks, branchStateEntries, includeCompleted, backlogDir),
 			loadLocalBranchTasks(
 				this.git,
 				config,

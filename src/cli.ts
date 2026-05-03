@@ -4,12 +4,8 @@ import { basename, join } from "node:path";
 import { stdin as input } from "node:process";
 import { createInterface } from "node:readline/promises";
 import * as clack from "@clack/prompts";
-import { $, spawn } from "bun";
 import { Command } from "commander";
-import { runAdvancedConfigWizard } from "./commands/advanced-config-wizard.ts";
-import { type CompletionInstallResult, installCompletion, registerCompletionCommand } from "./commands/completion.ts";
-import { configureAdvancedSettings } from "./commands/configure-advanced-settings.ts";
-import { registerMcpCommand } from "./commands/mcp.ts";
+import { registerCompletionCommand } from "./commands/completion.ts";
 import { pickTaskForEditWizard, runTaskCreateWizard, runTaskEditWizard } from "./commands/task-wizard.ts";
 import { DEFAULT_DIRECTORIES, DEFAULT_FILES, DEFAULT_STATUSES } from "./constants/index.ts";
 import { initializeProject } from "./core/init.ts";
@@ -20,11 +16,8 @@ import {
 	type AgentInstructionFile,
 	addAgentInstructions,
 	Core,
-	type EnsureMcpGuidelinesResult,
-	ensureMcpGuidelines,
 	exportKanbanBoardToFile,
 	initializeGitRepository,
-	installClaudeAgent,
 	isGitRepository,
 	updateReadmeWithBoard,
 } from "./index.ts";
@@ -49,7 +42,6 @@ import { genericSelectList } from "./ui/components/generic-list.ts";
 import { createLoadingScreen } from "./ui/loading.ts";
 import { viewTaskEnhanced } from "./ui/task-viewer-with-search.ts";
 import { scrollableViewer } from "./ui/tui.ts";
-import { type AgentSelectionValue, processAgentSelection } from "./utils/agent-selection.ts";
 import { normalizeProjectBacklogDirectory } from "./utils/backlog-directory.ts";
 import { findBacklogRoot } from "./utils/find-backlog-root.ts";
 import { createMilestoneFilterValueResolver, resolveClosestMilestoneFilterValue } from "./utils/milestone-filter.ts";
@@ -69,90 +61,6 @@ import { normalizeTaskId, taskIdsEqual } from "./utils/task-path.ts";
 import { sortTasks } from "./utils/task-sorting.ts";
 import { getTerminalStatus, isTerminalStatus } from "./utils/terminal-status.ts";
 import { getVersion } from "./utils/version.ts";
-
-type IntegrationMode = "mcp" | "cli" | "none";
-
-function normalizeIntegrationOption(value: string): IntegrationMode | null {
-	const normalized = value.trim().toLowerCase();
-	if (
-		normalized === "mcp" ||
-		normalized === "connector" ||
-		normalized === "model-context-protocol" ||
-		normalized === "model_context_protocol"
-	) {
-		return "mcp";
-	}
-	if (
-		normalized === "cli" ||
-		normalized === "legacy" ||
-		normalized === "commands" ||
-		normalized === "command" ||
-		normalized === "instructions" ||
-		normalized === "instruction" ||
-		normalized === "agent" ||
-		normalized === "agents"
-	) {
-		return "cli";
-	}
-	if (
-		normalized === "none" ||
-		normalized === "skip" ||
-		normalized === "manual" ||
-		normalized === "later" ||
-		normalized === "no" ||
-		normalized === "off"
-	) {
-		return "none";
-	}
-	return null;
-}
-
-// Always use "backlog" as the global MCP server name so fallback mode works when the project isn't initialized.
-const MCP_SERVER_NAME = "backlog";
-
-const MCP_CLIENT_INSTRUCTION_MAP: Record<string, AgentInstructionFile> = {
-	claude: "CLAUDE.md",
-	codex: "AGENTS.md",
-	gemini: "GEMINI.md",
-	kiro: "AGENTS.md",
-	guide: "AGENTS.md",
-};
-
-async function openUrlInBrowser(url: string): Promise<void> {
-	let cmd: string[];
-	if (process.platform === "darwin") {
-		cmd = ["open", url];
-	} else if (process.platform === "win32") {
-		cmd = ["cmd", "/c", "start", "", url];
-	} else {
-		cmd = ["xdg-open", url];
-	}
-	try {
-		await $`${cmd}`.quiet();
-	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
-		console.warn(`  ⚠️  Unable to open browser automatically (${message}). Please visit ${url}`);
-	}
-}
-
-async function runMcpClientCommand(label: string, command: string, args: string[]): Promise<string> {
-	console.log(`    Configuring ${label}...`);
-	try {
-		const child = spawn({
-			cmd: [command, ...args],
-			stdout: "inherit",
-			stderr: "inherit",
-		});
-		await child.exited;
-		console.log(`    ✓ Added Backlog MCP server to ${label}`);
-		return label;
-	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
-		console.warn(`    ⚠️ Unable to configure ${label} automatically (${message}).`);
-		console.warn(`       Run manually: ${command} ${args.join(" ")}`);
-		return `${label} (manual setup required)`;
-	}
-}
 
 // Helper function for accumulating multiple CLI option values
 function createMultiValueAccumulator() {
@@ -248,16 +156,11 @@ async function resolveCliMilestoneInput(core: Core, milestone: string): Promise<
  */
 function getDefaultAdvancedConfig(existingConfig?: BacklogConfig | null): Partial<BacklogConfig> {
 	return {
-		checkActiveBranches: existingConfig?.checkActiveBranches ?? true,
-		remoteOperations: existingConfig?.remoteOperations ?? true,
-		activeBranchDays: existingConfig?.activeBranchDays ?? 30,
 		bypassGitHooks: existingConfig?.bypassGitHooks ?? false,
 		autoCommit: existingConfig?.autoCommit ?? false,
 		zeroPaddedIds: existingConfig?.zeroPaddedIds,
 		defaultEditor: existingConfig?.defaultEditor,
 		definitionOfDone: existingConfig?.definitionOfDone ? [...existingConfig.definitionOfDone] : undefined,
-		defaultPort: existingConfig?.defaultPort ?? 6420,
-		autoOpenBrowser: existingConfig?.autoOpenBrowser ?? true,
 	};
 }
 
@@ -429,20 +332,6 @@ program
 program
 	.command("init [projectName]")
 	.description("initialize backlog project in the current directory")
-	.option(
-		"--agent-instructions <instructions>",
-		"comma-separated agent instructions to create. Valid: claude, agents, gemini, copilot, cursor (alias of agents), none. Use 'none' to skip; when combined with others, 'none' is ignored.",
-	)
-	.option("--check-branches <boolean>", "check task states across active branches (default: true)")
-	.option("--include-remote <boolean>", "include remote branches when checking (default: true)")
-	.option("--branch-days <number>", "days to consider branch active (default: 30)")
-	.option("--bypass-git-hooks <boolean>", "bypass git hooks when committing (default: false)")
-	.option("--zero-padded-ids <number>", "number of digits for zero-padding IDs (0 to disable)")
-	.option("--default-editor <editor>", "default editor command")
-	.option("--web-port <number>", "default web UI port (default: 6420)")
-	.option("--auto-open-browser <boolean>", "auto-open browser for web UI (default: true)")
-	.option("--install-claude-agent <boolean>", "install Claude Code agent (default: false)")
-	.option("--integration-mode <mode>", "choose how AI tools connect to Backlog.md (mcp, cli, or none)")
 	.option("--backlog-dir <path>", "backlog folder for init: backlog, .backlog, or a custom project-relative path")
 	.option("--config-location <location>", "config location for init: folder or root")
 	.option("--task-prefix <prefix>", "custom task prefix, letters only (default: task)")
@@ -452,17 +341,6 @@ program
 		async (
 			projectName: string | undefined,
 			options: {
-				agentInstructions?: string;
-				checkBranches?: string;
-				includeRemote?: string;
-				branchDays?: string;
-				bypassGitHooks?: string;
-				zeroPaddedIds?: string;
-				defaultEditor?: string;
-				webPort?: string;
-				autoOpenBrowser?: string;
-				installClaudeAgent?: string;
-				integrationMode?: string;
 				backlogDir?: string;
 				configLocation?: string;
 				taskPrefix?: string;
@@ -529,40 +407,14 @@ program
 					}
 				}
 
-				// Helper function to parse boolean strings
-				const parseBoolean = (value: string | undefined, defaultValue: boolean): boolean => {
-					if (value === undefined) return defaultValue;
-					return value.toLowerCase() === "true" || value === "1";
-				};
-
-				// Helper function to parse number strings
-				const parseNumber = (value: string | undefined, defaultValue: number): number => {
-					if (value === undefined) return defaultValue;
-					const parsed = Number.parseInt(value, 10);
-					return Number.isNaN(parsed) ? defaultValue : parsed;
-				};
 				function abortInitialization(message = "Aborting initialization.") {
 					clack.cancel(message);
 					process.exitCode = 1;
 				}
-				function cancelInitialization(message = "Initialization cancelled.") {
-					clack.cancel(message);
-				}
 
 				// Non-interactive mode when any flag is provided or --defaults is used
 				const isNonInteractive = !!(
-					options.agentInstructions ||
 					options.defaults ||
-					options.checkBranches ||
-					options.includeRemote ||
-					options.branchDays ||
-					options.bypassGitHooks ||
-					options.zeroPaddedIds ||
-					options.defaultEditor ||
-					options.webPort ||
-					options.autoOpenBrowser ||
-					options.installClaudeAgent ||
-					options.integrationMode ||
 					options.backlogDir ||
 					options.configLocation ||
 					options.taskPrefix ||
@@ -696,27 +548,7 @@ program
 							configLocation = "root";
 						} else {
 							backlogDirectory = backlogDirectorySource;
-							const configPrompt = await clack.select({
-								message: "Where should Backlog.md store project configuration?",
-								initialValue: defaultConfigLocation,
-								options: [
-									{
-										label: `${backlogDirectorySource}/config.yml`,
-										value: "folder",
-										hint: "Keep config inside the backlog folder",
-									},
-									{
-										label: "backlog.config.yml in project root",
-										value: "root",
-										hint: "Keep config at project root and point to the backlog folder there",
-									},
-								],
-							});
-							if (clack.isCancel(configPrompt)) {
-								abortInitialization();
-								return;
-							}
-							configLocation = configPrompt as "folder" | "root";
+							configLocation = defaultConfigLocation;
 						}
 					}
 				}
@@ -749,396 +581,27 @@ program
 					process.exit(1);
 				}
 
-				const defaultAdvancedConfig = getDefaultAdvancedConfig(existingConfig);
-				const applyAdvancedOptionOverrides = () => {
-					const result: Partial<BacklogConfig> = { ...defaultAdvancedConfig };
-					result.checkActiveBranches = parseBoolean(options.checkBranches, result.checkActiveBranches ?? true);
-					if (result.checkActiveBranches) {
-						result.remoteOperations = parseBoolean(options.includeRemote, result.remoteOperations ?? true);
-						result.activeBranchDays = parseNumber(options.branchDays, result.activeBranchDays ?? 30);
-					} else {
-						result.remoteOperations = false;
-					}
-					result.bypassGitHooks = parseBoolean(options.bypassGitHooks, result.bypassGitHooks ?? false);
-					const paddingValue = parseNumber(options.zeroPaddedIds, result.zeroPaddedIds ?? 0);
-					result.zeroPaddedIds = paddingValue > 0 ? paddingValue : undefined;
-					result.defaultEditor =
-						options.defaultEditor ||
-						existingConfig?.defaultEditor ||
-						process.env.EDITOR ||
-						process.env.VISUAL ||
-						undefined;
-					result.defaultPort = parseNumber(options.webPort, result.defaultPort ?? 6420);
-					result.autoOpenBrowser = parseBoolean(options.autoOpenBrowser, result.autoOpenBrowser ?? true);
-					return result;
-				};
-
-				const integrationOption = options.integrationMode
-					? normalizeIntegrationOption(options.integrationMode)
-					: undefined;
-				if (options.integrationMode && !integrationOption) {
-					console.error(`Invalid integration mode: ${options.integrationMode}. Valid options are: mcp, cli, none`);
-					process.exit(1);
-				}
-
-				let integrationMode: IntegrationMode | null = integrationOption ?? (isNonInteractive ? "mcp" : null);
-				const mcpServerName = MCP_SERVER_NAME;
-				type AgentSelection = AgentSelectionValue;
-				let agentFiles: AgentInstructionFile[] = [];
-				let agentInstructionsSkipped = false;
-				let mcpClientSetupSummary: string | undefined;
-				const mcpGuideUrl = "https://github.com/MrLesk/Backlog.md#-mcp-integration-model-context-protocol";
-
-				if (
-					!integrationOption &&
-					integrationMode === "mcp" &&
-					(options.agentInstructions || options.installClaudeAgent)
-				) {
-					integrationMode = "cli";
-				}
-
-				if (integrationMode === "mcp" && (options.agentInstructions || options.installClaudeAgent)) {
-					console.error(
-						"The MCP connector option cannot be combined with --agent-instructions or --install-claude-agent.",
-					);
-					process.exit(1);
-				}
-
-				if (integrationMode === "none" && (options.agentInstructions || options.installClaudeAgent)) {
-					console.error(
-						"Skipping AI integration cannot be combined with --agent-instructions or --install-claude-agent.",
-					);
-					process.exit(1);
-				}
-
-				let integrationTipShown = false;
-				mainSelection: while (true) {
-					if (integrationMode === null) {
-						if (!integrationTipShown) {
-							clack.note("MCP connector is recommended for AI tool integration.", "AI setup tip");
-							integrationTipShown = true;
+				const advancedConfig: Partial<BacklogConfig> = filesystemOnly
+					? {
+							bypassGitHooks: false,
+							autoCommit: false,
 						}
-						const integrationPrompt = await clack.select({
-							message: "How would you like your AI tools to connect to Backlog.md?",
-							initialValue: "mcp",
-							options: [
-								{
-									label: "via MCP connector (recommended for Claude Code, Codex, Gemini CLI, Kiro, Cursor, etc.)",
-									value: "mcp",
-								},
-								{
-									label: "via CLI commands (broader compatibility)",
-									value: "cli",
-								},
-								{
-									label: "Skip for now (I am not using Backlog.md with AI tools)",
-									value: "none",
-								},
-							],
-						});
+					: getDefaultAdvancedConfig(existingConfig);
 
-						if (clack.isCancel(integrationPrompt)) {
-							cancelInitialization();
-							return;
-						}
-
-						const selectedMode = integrationPrompt ? normalizeIntegrationOption(String(integrationPrompt)) : null;
-						integrationMode = selectedMode ?? "mcp";
-						console.log("");
-					}
-
-					if (integrationMode === "cli") {
-						if (options.agentInstructions) {
-							const nameMap: Record<string, AgentSelection> = {
-								cursor: "AGENTS.md",
-								claude: "CLAUDE.md",
-								agents: "AGENTS.md",
-								gemini: "GEMINI.md",
-								copilot: ".github/copilot-instructions.md",
-								none: "none",
-								"CLAUDE.md": "CLAUDE.md",
-								"AGENTS.md": "AGENTS.md",
-								"GEMINI.md": "GEMINI.md",
-								".github/copilot-instructions.md": ".github/copilot-instructions.md",
-							};
-
-							const requestedInstructions = options.agentInstructions.split(",").map((f) => f.trim().toLowerCase());
-							const mappedFiles: AgentSelection[] = [];
-
-							for (const instruction of requestedInstructions) {
-								const mappedFile = nameMap[instruction];
-								if (!mappedFile) {
-									console.error(`Invalid agent instruction: ${instruction}`);
-									console.error("Valid options are: cursor, claude, agents, gemini, copilot, none");
-									process.exit(1);
-								}
-								mappedFiles.push(mappedFile);
-							}
-
-							const { files, needsRetry, skipped } = processAgentSelection({ selected: mappedFiles });
-							if (needsRetry) {
-								console.error("Please select at least one agent instruction file before continuing.");
-								process.exit(1);
-							}
-							agentFiles = files;
-							agentInstructionsSkipped = skipped;
-						} else if (isNonInteractive) {
-							agentFiles = [];
-						} else {
-							while (true) {
-								const response = await clack.multiselect({
-									message: "Select instruction files for CLI-based AI tools (space toggles selections; enter accepts)",
-									options: [
-										{ label: "CLAUDE.md — Claude Code", value: "CLAUDE.md" },
-										{
-											label: "AGENTS.md — Codex, Cursor, Zed, Warp, Aider, RooCode, etc.",
-											value: "AGENTS.md",
-										},
-										{ label: "GEMINI.md — Google Gemini Code Assist CLI", value: "GEMINI.md" },
-										{
-											label: "Copilot instructions — GitHub Copilot",
-											value: ".github/copilot-instructions.md",
-										},
-									],
-									required: false,
-								});
-
-								if (clack.isCancel(response)) {
-									integrationMode = null;
-									console.log("");
-									continue mainSelection;
-								}
-
-								const selected = Array.isArray(response) ? (response as AgentSelection[]) : [];
-								const { files, needsRetry, skipped } = processAgentSelection({ selected });
-								if (needsRetry) {
-									console.log("Please select at least one agent instruction file before continuing.");
-									continue;
-								}
-								agentFiles = files;
-								agentInstructionsSkipped = skipped;
-								break;
-							}
-						}
-
-						break;
-					}
-
-					if (integrationMode === "mcp") {
-						if (isNonInteractive) {
-							mcpClientSetupSummary = "skipped (non-interactive)";
-							break;
-						}
-
-						console.log(`  MCP server name: ${mcpServerName}`);
-						while (true) {
-							const clientResponse = await clack.multiselect({
-								message: "Which AI tools should we configure right now? (space toggles items; enter confirms)",
-								options: [
-									{ label: "Claude Code", value: "claude" },
-									{ label: "OpenAI Codex", value: "codex" },
-									{ label: "Gemini CLI", value: "gemini" },
-									{ label: "Kiro", value: "kiro" },
-									{ label: "Other (open setup guide)", value: "guide" },
-								],
-								required: true,
-							});
-
-							if (clack.isCancel(clientResponse)) {
-								integrationMode = null;
-								console.log("");
-								continue mainSelection;
-							}
-
-							const selectedClients = Array.isArray(clientResponse) ? clientResponse : [];
-							if (selectedClients.length === 0) {
-								console.log("Please select at least one AI tool before continuing.");
-								continue;
-							}
-
-							const results: string[] = [];
-							const mcpGuidelineUpdates: EnsureMcpGuidelinesResult[] = [];
-							const recordGuidelinesForClient = async (clientKey: string) => {
-								const instructionFile = MCP_CLIENT_INSTRUCTION_MAP[clientKey];
-								if (!instructionFile) {
-									return;
-								}
-								const nudgeResult = await ensureMcpGuidelines(cwd, instructionFile);
-								if (nudgeResult.changed) {
-									mcpGuidelineUpdates.push(nudgeResult);
-								}
-							};
-							const uniq = (values: string[]) => [...new Set(values)];
-
-							for (const client of selectedClients) {
-								if (client === "claude") {
-									const result = await runMcpClientCommand("Claude Code", "claude", [
-										"mcp",
-										"add",
-										"-s",
-										"user",
-										mcpServerName,
-										"--",
-										"backlog",
-										"mcp",
-										"start",
-									]);
-									results.push(result);
-									await recordGuidelinesForClient(client);
-									continue;
-								}
-								if (client === "codex") {
-									const result = await runMcpClientCommand("OpenAI Codex", "codex", [
-										"mcp",
-										"add",
-										mcpServerName,
-										"backlog",
-										"mcp",
-										"start",
-									]);
-									results.push(result);
-									await recordGuidelinesForClient(client);
-									continue;
-								}
-								if (client === "gemini") {
-									const result = await runMcpClientCommand("Gemini CLI", "gemini", [
-										"mcp",
-										"add",
-										"-s",
-										"user",
-										mcpServerName,
-										"backlog",
-										"mcp",
-										"start",
-									]);
-									results.push(result);
-									await recordGuidelinesForClient(client);
-									continue;
-								}
-								if (client === "kiro") {
-									const result = await runMcpClientCommand("Kiro", "kiro-cli", [
-										"mcp",
-										"add",
-										"--scope",
-										"global",
-										"--name",
-										mcpServerName,
-										"--command",
-										"backlog",
-										"--args",
-										"mcp,start",
-									]);
-									results.push(result);
-									await recordGuidelinesForClient(client);
-									continue;
-								}
-								if (client === "guide") {
-									console.log("    Opening MCP setup guide in your browser...");
-									await openUrlInBrowser(mcpGuideUrl);
-									results.push("Setup guide opened");
-									await recordGuidelinesForClient(client);
-								}
-							}
-
-							if (mcpGuidelineUpdates.length > 0) {
-								const createdFiles = uniq(
-									mcpGuidelineUpdates.filter((entry) => entry.created).map((entry) => entry.fileName),
-								);
-								const updatedFiles = uniq(
-									mcpGuidelineUpdates.filter((entry) => !entry.created).map((entry) => entry.fileName),
-								);
-								if (createdFiles.length > 0) {
-									console.log(`    Created MCP reminder file(s): ${createdFiles.join(", ")}`);
-								}
-								if (updatedFiles.length > 0) {
-									console.log(`    Added MCP reminder to ${updatedFiles.join(", ")}`);
-								}
-							}
-
-							mcpClientSetupSummary = results.join(", ");
-							break;
-						}
-
-						break;
-					}
-
-					if (integrationMode === "none") {
-						agentFiles = [];
-						agentInstructionsSkipped = false;
-						break;
-					}
-				}
-
-				let advancedConfig: Partial<BacklogConfig> = { ...defaultAdvancedConfig };
-				let advancedConfigured = false;
-				let installClaudeAgentSelection = false;
-				let installShellCompletionsSelection = false;
-				let completionInstallResult: CompletionInstallResult | null = null;
-				let completionInstallError: string | null = null;
-
-				if (isNonInteractive) {
-					advancedConfig = applyAdvancedOptionOverrides();
-					installClaudeAgentSelection =
-						integrationMode === "cli" ? parseBoolean(options.installClaudeAgent, false) : false;
-				} else {
-					const advancedPrompt = await clack.confirm({
-						message: "Configure advanced settings now? (Runs the advanced backlog config wizard)",
-						initialValue: false,
-					});
-					if (clack.isCancel(advancedPrompt)) {
-						abortInitialization();
-						return;
-					}
-
-					if (advancedPrompt) {
-						const wizardResult = await runAdvancedConfigWizard({
-							existingConfig,
-							cancelMessage: "Aborting initialization.",
-							includeClaudePrompt: integrationMode === "cli",
-						});
-						advancedConfig = { ...defaultAdvancedConfig, ...wizardResult.config };
-						installClaudeAgentSelection = integrationMode === "cli" ? wizardResult.installClaudeAgent : false;
-						installShellCompletionsSelection = wizardResult.installShellCompletions;
-						if (wizardResult.installShellCompletions) {
-							try {
-								completionInstallResult = await installCompletion();
-							} catch (error) {
-								completionInstallError = error instanceof Error ? error.message : String(error);
-							}
-						}
-						advancedConfigured = true;
-					}
-				}
-				if (filesystemOnly) {
-					advancedConfig = {
-						...advancedConfig,
-						checkActiveBranches: false,
-						remoteOperations: false,
-						bypassGitHooks: false,
-						autoCommit: false,
-					};
-				}
 				// Call shared core init function
 				const initResult = await initializeProject(core, {
 					projectName: name,
 					backlogDirectory,
 					backlogDirectorySource,
 					configLocation,
-					integrationMode: integrationMode || "none",
-					mcpClients: [], // MCP clients are handled separately in CLI with interactive prompts
-					agentInstructions: agentFiles,
-					installClaudeAgent: installClaudeAgentSelection,
+					agentInstructions: [],
+					installClaudeAgent: false,
 					advancedConfig: {
-						checkActiveBranches: advancedConfig.checkActiveBranches,
-						remoteOperations: advancedConfig.remoteOperations,
-						activeBranchDays: advancedConfig.activeBranchDays,
 						bypassGitHooks: advancedConfig.bypassGitHooks,
 						autoCommit: advancedConfig.autoCommit,
 						zeroPaddedIds: advancedConfig.zeroPaddedIds,
 						defaultEditor: advancedConfig.defaultEditor,
 						definitionOfDone: advancedConfig.definitionOfDone,
-						defaultPort: advancedConfig.defaultPort,
-						autoOpenBrowser: advancedConfig.autoOpenBrowser,
 						taskPrefix: taskPrefix || undefined,
 					},
 					existingConfig,
@@ -1154,30 +617,7 @@ program
 					supportsColor ? `\u001B[${code}m${value}\u001B[0m` : value;
 				const label = (value: string): string => colorize("1;36", value);
 				const good = (value: string): string => colorize("32", value);
-				const bad = (value: string): string => colorize("31", value);
 				const muted = (value: string): string => colorize("2", value);
-				const boolValue = (value: boolean): string => (value ? good("true") : bad("false"));
-				const formatCompletionInstructions = (instructions: string): string =>
-					instructions
-						.split("\n")
-						.map((line) => {
-							const trimmed = line.trim();
-							if (!trimmed) {
-								return line;
-							}
-							if (/^(path=|autoload|source )/.test(trimmed)) {
-								return colorize("1;32", line);
-							}
-							if (
-								/^(To enable completions, ensure the directory is in your fpath\.|Add this to your ~\/\.zshrc:|Then restart your shell or run:)$/.test(
-									trimmed,
-								)
-							) {
-								return colorize("36", line);
-							}
-							return line;
-						})
-						.join("\n");
 				const summaryLines: string[] = [`${label("Project Name:")} ${colorize("1", config.projectName)}`];
 				summaryLines.push(`${label("Backlog directory:")} ${backlogDirectory ?? core.filesystem.backlogDirName}`);
 				summaryLines.push(
@@ -1186,120 +626,13 @@ program
 				summaryLines.push(
 					`${label("Git integration:")} ${gitIntegrationDisabled ? muted("disabled (filesystem-only)") : good("enabled")}`,
 				);
-				if (integrationMode === "cli") {
-					summaryLines.push(`${label("AI Integration:")} ${muted("CLI commands (legacy)")}`);
-					if (agentFiles.length > 0) {
-						summaryLines.push(`${label("Agent instructions:")} ${agentFiles.join(", ")}`);
-					} else if (agentInstructionsSkipped) {
-						summaryLines.push(`${label("Agent instructions:")} ${muted("skipped")}`);
-					} else {
-						summaryLines.push(`${label("Agent instructions:")} ${muted("none")}`);
-					}
-				} else if (integrationMode === "mcp") {
-					summaryLines.push(`${label("AI Integration:")} ${good("MCP connector")}`);
-					summaryLines.push(
-						`${label("Agent instruction files:")} ${muted("guidance is provided through the MCP connector.")}`,
-					);
-					summaryLines.push(`${label("MCP server name:")} ${mcpServerName}`);
-					summaryLines.push(`${label("MCP client setup:")} ${mcpClientSetupSummary ?? muted("skipped")}`);
-				} else {
-					summaryLines.push(`${label("AI integration:")} ${muted("skipped (configure later via `backlog init`)")}`);
-				}
-				let completionSummary: string;
-				if (completionInstallResult) {
-					completionSummary = `${good("installed")} to ${completionInstallResult.installPath}`;
-				} else if (installShellCompletionsSelection) {
-					completionSummary = `${bad("installation failed")} (${muted("see warning below")})`;
-				} else if (advancedConfigured) {
-					completionSummary = muted("skipped");
-				} else {
-					completionSummary = muted("not configured");
-				}
-				summaryLines.push(`${label("Shell completions:")} ${completionSummary}`);
-				if (advancedConfigured || gitIntegrationDisabled) {
-					summaryLines.push(label("Advanced settings:"));
-					summaryLines.push(`  ${label("Check active branches:")} ${boolValue(Boolean(config.checkActiveBranches))}`);
-					summaryLines.push(`  ${label("Remote operations:")} ${boolValue(Boolean(config.remoteOperations))}`);
-					summaryLines.push(`  ${label("Active branch days:")} ${String(config.activeBranchDays)}`);
-					summaryLines.push(`  ${label("Bypass git hooks:")} ${boolValue(Boolean(config.bypassGitHooks))}`);
-					summaryLines.push(`  ${label("Auto commit:")} ${boolValue(Boolean(config.autoCommit))}`);
-					summaryLines.push(
-						`  ${label("Zero-padded IDs:")} ${
-							config.zeroPaddedIds ? `${String(config.zeroPaddedIds)} digits` : muted("disabled")
-						}`,
-					);
-					summaryLines.push(`  ${label("Web UI port:")} ${String(config.defaultPort)}`);
-					summaryLines.push(`  ${label("Auto open browser:")} ${boolValue(Boolean(config.autoOpenBrowser))}`);
-					if (config.defaultEditor) {
-						summaryLines.push(`  ${label("Default editor:")} ${config.defaultEditor}`);
-					}
-					summaryLines.push(
-						`  ${label("Definition of Done defaults:")} ${
-							(config.definitionOfDone ?? []).length > 0 ? config.definitionOfDone?.join(" | ") : muted("none")
-						}`,
-					);
-				} else {
-					summaryLines.push(`${label("Advanced settings:")} ${muted("unchanged (run `backlog config` to customize)")}`);
-				}
 				clack.note(summaryLines.join("\n"), "Initialization Summary");
-
-				if (completionInstallResult) {
-					const instructions = completionInstallResult.instructions.trim();
-					clack.note(
-						[
-							`${label("Path:")} ${colorize("1", completionInstallResult.installPath)}`,
-							formatCompletionInstructions(instructions),
-						].join("\n\n"),
-						`Shell completions installed (${completionInstallResult.shell})`,
-					);
-				} else if (completionInstallError) {
-					const indentedError = completionInstallError
-						.split("\n")
-						.map((line) => `  ${line}`)
-						.join("\n");
-					console.warn(
-						`⚠️  Shell completion installation failed:\n${indentedError}\n  Run \`backlog completion install\` later to retry.\n`,
-					);
-				}
 
 				// Log init result
 				if (initResult.isReInitialization) {
 					clack.outro(`Updated backlog project configuration: ${name}`);
 				} else {
 					clack.outro(`Initialized backlog project: ${name}`);
-				}
-
-				// Log agent files result from shared init
-				if (integrationMode === "cli") {
-					if (initResult.mcpResults?.agentFiles) {
-						clack.log.info(initResult.mcpResults.agentFiles);
-					} else if (agentInstructionsSkipped) {
-						clack.log.info("Skipping agent instruction files per selection.");
-					}
-				}
-
-				// Log Claude agent result from shared init
-				if (integrationMode === "cli" && initResult.mcpResults?.claudeAgent) {
-					clack.log.info(`Claude Code Backlog.md agent ${initResult.mcpResults.claudeAgent}`);
-				}
-
-				// Final warning if remote operations were enabled but no git remotes are configured
-				try {
-					if (config.remoteOperations) {
-						// Ensure git ops are ready (config not strictly required for this check)
-						const hasRemotes = await core.gitOps.hasAnyRemote();
-						if (!hasRemotes) {
-							console.warn(
-								[
-									"Warning: remoteOperations is enabled but no git remotes are configured.",
-									"Remote features will be skipped until a remote is added (e.g., 'git remote add origin <url>')",
-									"or disable remoteOperations via 'backlog config set remoteOperations false'.",
-								].join(" "),
-							);
-						}
-					}
-				} catch {
-					// Ignore failures in final advisory warning
 				}
 			} catch (err) {
 				console.error("Failed to initialize project", err);
@@ -1317,14 +650,7 @@ export async function generateNextDocId(core: Core): Promise<string> {
 	try {
 		const backlogDir = core.filesystem.backlogDirName;
 
-		// Skip remote operations if disabled
-		if (config?.remoteOperations === false) {
-			if (process.env.DEBUG) {
-				console.log("Remote operations disabled - generating ID from local documents only");
-			}
-		} else {
-			await core.gitOps.fetch();
-		}
+		await core.gitOps.fetch();
 
 		const branches = await core.gitOps.listAllBranches();
 
@@ -1385,14 +711,7 @@ export async function generateNextDecisionId(core: Core): Promise<string> {
 	try {
 		const backlogDir = core.filesystem.backlogDirName;
 
-		// Skip remote operations if disabled
-		if (config?.remoteOperations === false) {
-			if (process.env.DEBUG) {
-				console.log("Remote operations disabled - generating ID from local decisions only");
-			}
-		} else {
-			await core.gitOps.fetch();
-		}
+		await core.gitOps.fetch();
 
 		const branches = await core.gitOps.listAllBranches();
 
@@ -1555,7 +874,7 @@ taskCmd
 				title: title ?? "",
 				description: options.description || options.desc ? String(options.description || options.desc) : undefined,
 				status: createAsDraft ? "Draft" : options.status ? String(options.status) : undefined,
-				assignee: options.assignee ? [String(options.assignee)] : undefined,
+				assignee: options.assignee ? String(options.assignee) : undefined,
 				labels: options.labels
 					? String(options.labels)
 							.split(",")
@@ -2399,7 +1718,7 @@ taskCmd
 			editArgs.removeLabels = removeLabelValues;
 		}
 		if (assigneeValues.length > 0) {
-			editArgs.assignee = assigneeValues;
+			editArgs.assignee = assigneeValues[0];
 		}
 		if (dependencyValues && dependencyValues.length > 0) {
 			editArgs.dependencies = dependencyValues;
@@ -2667,7 +1986,7 @@ draftCmd
 				title,
 				description: options.description || options.desc ? String(options.description || options.desc) : undefined,
 				status: "Draft",
-				assignee: options.assignee ? [String(options.assignee)] : undefined,
+				assignee: options.assignee ? String(options.assignee) : undefined,
 				labels: options.labels
 					? String(options.labels)
 							.split(",")
@@ -3262,72 +2581,11 @@ const configCmd = program
 				process.exit(1);
 			}
 
-			const {
-				mergedConfig,
-				installClaudeAgent: shouldInstallClaude,
-				installShellCompletions: shouldInstallCompletions,
-			} = await configureAdvancedSettings(core);
-
-			let completionResult: CompletionInstallResult | null = null;
-			let completionError: string | null = null;
-			if (shouldInstallCompletions) {
-				try {
-					completionResult = await installCompletion();
-				} catch (error) {
-					completionError = error instanceof Error ? error.message : String(error);
-				}
-			}
-
-			console.log("\nAdvanced configuration updated.");
-			console.log(`  Check active branches: ${mergedConfig.checkActiveBranches ?? true}`);
-			console.log(`  Remote operations: ${mergedConfig.remoteOperations ?? true}`);
 			console.log(
-				`  Zero-padded IDs: ${
-					typeof mergedConfig.zeroPaddedIds === "number" ? `${mergedConfig.zeroPaddedIds} digits` : "disabled"
-				}`,
+				"Use `backlog config list`, `backlog config get <key>`, or `backlog config set <key> <value>` to manage configuration.",
 			);
-			console.log(`  Web UI port: ${mergedConfig.defaultPort ?? 6420}`);
-			console.log(`  Auto open browser: ${mergedConfig.autoOpenBrowser ?? true}`);
-			console.log(`  Bypass git hooks: ${mergedConfig.bypassGitHooks ?? false}`);
-			console.log(`  Auto commit: ${mergedConfig.autoCommit ?? false}`);
-			console.log(`  Definition of Done defaults: ${(mergedConfig.definitionOfDone ?? []).join(" | ") || "(none)"}`);
-			if (completionResult) {
-				console.log(`  Shell completions: installed to ${completionResult.installPath}`);
-			} else if (completionError) {
-				console.log("  Shell completions: installation failed (see warning below)");
-			} else {
-				console.log("  Shell completions: skipped");
-			}
-			if (mergedConfig.defaultEditor) {
-				console.log(`  Default editor: ${mergedConfig.defaultEditor}`);
-			}
-			if (shouldInstallClaude) {
-				await installClaudeAgent(cwd);
-				console.log("✓ Claude Code Backlog.md agent installed to .claude/agents/");
-			}
-			if (completionResult) {
-				const instructions = completionResult.instructions.trim();
-				console.log(
-					[
-						"",
-						`Shell completion script installed for ${completionResult.shell}.`,
-						`  Path: ${completionResult.installPath}`,
-						instructions,
-						"",
-					].join("\n"),
-				);
-			} else if (completionError) {
-				const indentedError = completionError
-					.split("\n")
-					.map((line) => `  ${line}`)
-					.join("\n");
-				console.warn(
-					`⚠️  Shell completion installation failed:\n${indentedError}\n  Run \`backlog completion install\` later to retry.\n`,
-				);
-			}
-			console.log("\nUse `backlog config list` to review all configuration values.");
 		} catch (err) {
-			console.error("Failed to update configuration", err);
+			console.error("Failed to read configuration", err);
 			process.exitCode = 1;
 		}
 	});
@@ -3428,9 +2686,6 @@ configCmd
 				case "autoOpenBrowser":
 					console.log(config.autoOpenBrowser?.toString() || "");
 					break;
-				case "remoteOperations":
-					console.log(config.remoteOperations?.toString() || "");
-					break;
 				case "autoCommit":
 					console.log(config.autoCommit?.toString() || "");
 					break;
@@ -3443,16 +2698,10 @@ configCmd
 				case "zeroPaddedIds":
 					console.log(config.zeroPaddedIds?.toString() || "(disabled)");
 					break;
-				case "checkActiveBranches":
-					console.log(config.checkActiveBranches?.toString() || "true");
-					break;
-				case "activeBranchDays":
-					console.log(config.activeBranchDays?.toString() || "30");
-					break;
 				default:
 					console.error(`Unknown config key: ${key}`);
 					console.error(
-						"Available keys: defaultEditor, projectName, defaultStatus, statuses, labels, milestones, definitionOfDone, dateFormat, maxColumnWidth, defaultPort, autoOpenBrowser, remoteOperations, autoCommit, filesystemOnly, bypassGitHooks, zeroPaddedIds, checkActiveBranches, activeBranchDays",
+						"Available keys: defaultEditor, projectName, defaultStatus, statuses, labels, milestones, definitionOfDone, dateFormat, maxColumnWidth, defaultPort, autoOpenBrowser, autoCommit, filesystemOnly, bypassGitHooks, zeroPaddedIds",
 					);
 					process.exit(1);
 			}
@@ -3529,18 +2778,6 @@ configCmd
 					config.defaultPort = port;
 					break;
 				}
-				case "remoteOperations": {
-					const boolValue = value.toLowerCase();
-					if (boolValue === "true" || boolValue === "1" || boolValue === "yes") {
-						config.remoteOperations = true;
-					} else if (boolValue === "false" || boolValue === "0" || boolValue === "no") {
-						config.remoteOperations = false;
-					} else {
-						console.error("remoteOperations must be true or false");
-						process.exit(1);
-					}
-					break;
-				}
 				case "autoCommit": {
 					const boolValue = value.toLowerCase();
 					if (boolValue === "true" || boolValue === "1" || boolValue === "yes") {
@@ -3557,8 +2794,6 @@ configCmd
 					const boolValue = value.toLowerCase();
 					if (boolValue === "true" || boolValue === "1" || boolValue === "yes") {
 						config.filesystemOnly = true;
-						config.checkActiveBranches = false;
-						config.remoteOperations = false;
 						config.autoCommit = false;
 						config.bypassGitHooks = false;
 					} else if (boolValue === "false" || boolValue === "0" || boolValue === "no") {
@@ -3591,27 +2826,6 @@ configCmd
 					config.zeroPaddedIds = padding > 0 ? padding : undefined;
 					break;
 				}
-				case "checkActiveBranches": {
-					const boolValue = value.toLowerCase();
-					if (boolValue === "true" || boolValue === "1" || boolValue === "yes") {
-						config.checkActiveBranches = true;
-					} else if (boolValue === "false" || boolValue === "0" || boolValue === "no") {
-						config.checkActiveBranches = false;
-					} else {
-						console.error("checkActiveBranches must be true or false");
-						process.exit(1);
-					}
-					break;
-				}
-				case "activeBranchDays": {
-					const days = Number.parseInt(value, 10);
-					if (Number.isNaN(days) || days < 0) {
-						console.error("activeBranchDays must be a non-negative number.");
-						process.exit(1);
-					}
-					config.activeBranchDays = days;
-					break;
-				}
 				case "statuses":
 				case "labels":
 				case "milestones":
@@ -3624,7 +2838,7 @@ configCmd
 					} else if (key === "definitionOfDone") {
 						console.error("definitionOfDone cannot be set directly.");
 						console.error(
-							"Use `backlog config` for interactive editing, update the project config file (`backlog/config.yml`, `.backlog/config.yml`, or `backlog.config.yml`), or use Web UI Settings.",
+							"Update the project config file (`backlog/config.yml`, `.backlog/config.yml`, or `backlog.config.yml`) directly.",
 						);
 					} else {
 						console.error(`${key} cannot be set directly. Use 'backlog config list-${key}' to view current values.`);
@@ -3643,7 +2857,7 @@ configCmd
 				default:
 					console.error(`Unknown config key: ${key}`);
 					console.error(
-						"Available keys: defaultEditor, projectName, defaultStatus, dateFormat, maxColumnWidth, autoOpenBrowser, defaultPort, remoteOperations, autoCommit, filesystemOnly, bypassGitHooks, zeroPaddedIds, checkActiveBranches, activeBranchDays",
+						"Available keys: defaultEditor, projectName, defaultStatus, dateFormat, maxColumnWidth, autoOpenBrowser, defaultPort, autoCommit, filesystemOnly, bypassGitHooks, zeroPaddedIds",
 					);
 					process.exit(1);
 			}
@@ -3683,14 +2897,11 @@ configCmd
 			console.log(`  maxColumnWidth: ${config.maxColumnWidth || "(not set)"}`);
 			console.log(`  autoOpenBrowser: ${config.autoOpenBrowser ?? "(not set)"}`);
 			console.log(`  defaultPort: ${config.defaultPort ?? "(not set)"}`);
-			console.log(`  remoteOperations: ${config.remoteOperations ?? "(not set)"}`);
 			console.log(`  autoCommit: ${config.autoCommit ?? "(not set)"}`);
 			console.log(`  filesystemOnly: ${config.filesystemOnly ?? "false"}`);
 			console.log(`  bypassGitHooks: ${config.bypassGitHooks ?? "(not set)"}`);
 			console.log(`  zeroPaddedIds: ${config.zeroPaddedIds ?? "(disabled)"}`);
 			console.log(`  taskPrefix: ${config.prefixes?.task || "task"} (read-only)`);
-			console.log(`  checkActiveBranches: ${config.checkActiveBranches ?? "true"}`);
-			console.log(`  activeBranchDays: ${config.activeBranchDays ?? "30"}`);
 		} catch (err) {
 			console.error("Failed to list config values", err);
 			process.exitCode = 1;
@@ -3832,55 +3043,6 @@ program
 		}
 	});
 
-// Browser command for web UI
-program
-	.command("browser")
-	.description("open browser interface for task management (press Ctrl+C or Cmd+C to stop)")
-	.option("-p, --port <port>", "port to run server on")
-	.option("--no-open", "don't automatically open browser")
-	.action(async (options) => {
-		try {
-			const cwd = await requireProjectRoot();
-			const { BacklogServer } = await import("./server/index.ts");
-			const server = new BacklogServer(cwd);
-
-			// Load config to get default port
-			const core = new Core(cwd);
-			const config = await core.filesystem.loadConfig();
-			const defaultPort = config?.defaultPort ?? 6420;
-
-			const port = Number.parseInt(options.port || defaultPort.toString(), 10);
-			if (Number.isNaN(port) || port < 1 || port > 65535) {
-				console.error("Invalid port number. Must be between 1 and 65535.");
-				process.exit(1);
-			}
-
-			await server.start(port, options.open !== false);
-
-			// Graceful shutdown on common termination signals (register once)
-			let shuttingDown = false;
-			const shutdown = async (signal: string) => {
-				if (shuttingDown) return;
-				shuttingDown = true;
-				console.log(`\nReceived ${signal}. Shutting down server...`);
-				try {
-					const stopPromise = server.stop();
-					const timeout = new Promise<void>((resolve) => setTimeout(resolve, 1500));
-					await Promise.race([stopPromise, timeout]);
-				} finally {
-					process.exit(0);
-				}
-			};
-
-			process.once("SIGINT", () => void shutdown("SIGINT"));
-			process.once("SIGTERM", () => void shutdown("SIGTERM"));
-			process.once("SIGQUIT", () => void shutdown("SIGQUIT"));
-		} catch (err) {
-			console.error("Failed to start browser interface", err);
-			process.exitCode = 1;
-		}
-	});
-
 // Overview command for statistics
 program
 	.command("overview")
@@ -3907,9 +3069,6 @@ program
 
 // Completion command group
 registerCompletionCommand(program);
-
-// MCP command group
-registerMcpCommand(program);
 
 program.parseAsync(process.argv).finally(() => {
 	// Restore BUN_OPTIONS after CLI parsing completes so it's available for subsequent commands

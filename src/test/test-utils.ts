@@ -108,7 +108,6 @@ export async function initializeTestProject(
 		backlogDirectory,
 		backlogDirectorySource,
 		configLocation,
-		integrationMode: "none",
 		advancedConfig: {
 			autoCommit: false,
 		},

@@ -315,25 +315,6 @@ export interface BacklogConfig {
 	onStatusChange?: string;
 	/** ID prefix configuration for tasks and drafts. Defaults to { task: "task", draft: "draft" } */
 	prefixes?: PrefixConfig;
-	mcp?: {
-		http?: {
-			host?: string;
-			port?: number;
-			auth?: {
-				type?: "bearer" | "basic" | "none";
-				token?: string;
-				username?: string;
-				password?: string;
-			};
-			cors?: {
-				origin?: string | string[];
-				credentials?: boolean;
-			};
-			enableDnsRebindingProtection?: boolean;
-			allowedHosts?: string[];
-			allowedOrigins?: string[];
-		};
-	};
 }
 
 export interface ParsedMarkdown {

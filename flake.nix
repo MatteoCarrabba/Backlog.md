@@ -60,7 +60,6 @@
           
           preBuild = ''
             export HOME=$TMPDIR
-            export HUSKY=0
             export ${ldLibraryPath}
           '';
           

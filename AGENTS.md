@@ -89,10 +89,6 @@ If you can simplify the code, do it.
 - **Formatting**: Biome with tab indentation and double quotes
 - **Linting**: Biome recommended rules
 - **Testing**: Bun's built-in test runner
-- **Pre-commit**: Husky + lint-staged automatically runs Biome checks before commits
-
-The pre-commit hook automatically runs `biome check --write` on staged files to ensure code quality. If linting errors
-are found, the commit will be blocked until fixed.
 
 ## Git Workflow
 
