@@ -118,8 +118,6 @@ setTimeout(() => {
 
 	const updatedConfig: BacklogConfig = {
 		...config,
-		remoteOperations: false,
-		checkActiveBranches: false,
 		defaultEditor: `node ${editorScriptPath}`,
 	};
 	await core.filesystem.saveConfig(updatedConfig);
@@ -128,7 +126,6 @@ setTimeout(() => {
 		id: "task-1",
 		title: options.taskTitle,
 		status: "To Do",
-		assignee: [],
 		createdDate: "2026-02-11 00:00",
 		labels: [],
 		dependencies: [],

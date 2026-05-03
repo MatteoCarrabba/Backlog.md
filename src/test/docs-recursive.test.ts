@@ -18,12 +18,6 @@ describe("Docs recursive listing and ID generation", () => {
 		const core = new Core(TEST_DIR);
 		await initializeTestProject(core, "Docs Test");
 
-		// Disable remote operations to simulate offline mode
-		const cfg = await core.filesystem.loadConfig();
-		if (cfg) {
-			cfg.remoteOperations = false;
-			await core.filesystem.saveConfig(cfg);
-		}
 	});
 
 	afterEach(async () => {

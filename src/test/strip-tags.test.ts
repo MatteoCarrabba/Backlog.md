@@ -41,7 +41,7 @@ describe("formatTaskListItem", () => {
 			id: "TASK-24.4.5.1",
 			title: "Simplify highlighted task contrast",
 			status: "To Do",
-			assignee: ["jay"],
+			assignee: "jay",
 			createdDate: "2026-04-01",
 			labels: ["ui", "tui"],
 			dependencies: [],

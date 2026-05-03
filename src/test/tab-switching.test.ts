@@ -66,22 +66,18 @@ Test task for tab switching.`,
 			expect(task.id).toBeDefined();
 			expect(task.title).toBeDefined();
 			expect(task.status).toBeDefined();
-			expect(task.assignee).toBeDefined();
 			expect(task.labels).toBeDefined();
 			expect(task.dependencies).toBeDefined();
 
 			// Metadata fields should be optional and available
-			expect(typeof task.source).toBe("undefined"); // Not set for local tasks loaded from filesystem
 			expect(typeof task.lastModified).toBe("undefined"); // Not set for basic loaded tasks
 
 			// But they should be settable
 			const taskWithMetadata = {
 				...task,
-				source: "local" as const,
 				lastModified: new Date(),
 			};
 
-			expect(taskWithMetadata.source).toBe("local");
 			expect(taskWithMetadata.lastModified).toBeInstanceOf(Date);
 		});
 

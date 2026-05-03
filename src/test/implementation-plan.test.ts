@@ -96,7 +96,6 @@ describe("Implementation Plan CLI", () => {
 					id: "task-1",
 					title: "Existing Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-19",
 					labels: [],
 					dependencies: [],

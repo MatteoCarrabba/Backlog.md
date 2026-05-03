@@ -64,7 +64,6 @@ describe("Core", () => {
 			id: "task-1",
 			title: "Test Task",
 			status: "To Do",
-			assignee: [],
 			createdDate: "2025-06-07",
 			labels: ["test"],
 			dependencies: [],
@@ -364,7 +363,7 @@ describe("Core", () => {
 			expect(loadedTask?.id).toBe("TASK-1");
 		});
 
-		it("should normalize assignee for string and array inputs", async () => {
+		it("should normalize assignee for string inputs", async () => {
 			const stringTask = {
 				...sampleTask,
 				id: "task-2",
@@ -373,29 +372,29 @@ describe("Core", () => {
 			} as unknown as Task;
 			await core.createTask(stringTask, false);
 			const loadedString = await core.filesystem.loadTask("task-2");
-			expect(loadedString?.assignee).toEqual(["@alice"]);
+			expect(loadedString?.assignee).toEqual("@alice");
 
 			const arrayTask: Task = {
 				...sampleTask,
 				id: "task-3",
 				title: "Array Assignee",
-				assignee: ["@bob"],
+				assignee: "@bob",
 			};
 			await core.createTask(arrayTask, false);
 			const loadedArray = await core.filesystem.loadTask("task-3");
-			expect(loadedArray?.assignee).toEqual(["@bob"]);
+			expect(loadedArray?.assignee).toEqual("@bob");
 		});
 
 		it("should normalize assignee when updating tasks", async () => {
 			await core.createTask(sampleTask, false);
 
-			await core.updateTaskFromInput("task-1", { assignee: ["@carol"] }, false);
+			await core.updateTaskFromInput("task-1", { assignee: "@carol" }, false);
 			let loaded = await core.filesystem.loadTask("task-1");
-			expect(loaded?.assignee).toEqual(["@carol"]);
+			expect(loaded?.assignee).toEqual("@carol");
 
-			await core.updateTaskFromInput("task-1", { assignee: ["@dave"] }, false);
+			await core.updateTaskFromInput("task-1", { assignee: "@dave" }, false);
 			loaded = await core.filesystem.loadTask("task-1");
-			expect(loaded?.assignee).toEqual(["@dave"]);
+			expect(loaded?.assignee).toEqual("@dave");
 		});
 
 		it("should create sub-tasks with proper hierarchical IDs", async () => {
@@ -643,14 +642,14 @@ describe("Core", () => {
 					title: "Draft Array",
 					status: "Draft",
 					description: "Draft task",
-					assignee: ["@frank"],
+					assignee: "@frank",
 					labels: ["draft"],
 				},
 				false,
 			);
 
 			const loaded = await core.filesystem.loadDraft(draft.id);
-			expect(loaded?.assignee).toEqual(["@frank"]);
+			expect(loaded?.assignee).toEqual("@frank");
 			expect(loaded?.labels).toEqual(["draft"]);
 		});
 	});
@@ -671,7 +670,6 @@ describe("Core", () => {
 				id: "task-custom",
 				title: "Custom Task",
 				status: "",
-				assignee: [],
 				createdDate: "2025-06-07",
 				labels: [],
 				dependencies: [],
@@ -699,7 +697,6 @@ describe("Core", () => {
 				id: "task-fallback",
 				title: "Fallback Task",
 				status: "",
-				assignee: [],
 				createdDate: "2025-06-07",
 				labels: [],
 				dependencies: [],
@@ -721,7 +718,6 @@ describe("Core", () => {
 				id: "task-accessor",
 				title: "Accessor Test Task",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2025-06-07",
 				labels: [],
 				dependencies: [],

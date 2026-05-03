@@ -16,7 +16,6 @@ describe("ContentStore", () => {
 		id: "task-1",
 		title: "Sample Task",
 		status: "To Do",
-		assignee: [],
 		createdDate: "2025-09-19 10:00",
 		labels: [],
 		dependencies: [],
@@ -116,12 +115,11 @@ describe("ContentStore", () => {
 			id: "task-remote",
 			title: "Remote Task",
 			status: "In Progress",
-			assignee: ["alice"],
+			assignee: "alice",
 			createdDate: "2025-10-01 12:00",
 			labels: ["remote"],
 			dependencies: [],
 			rawContent: "## Description\nRemote content",
-			source: "remote",
 		};
 
 		let loaderCalls = 0;

@@ -95,7 +95,6 @@ describe("Draft Prefix Migration", () => {
 				id: "task-1",
 				title: "Old Draft",
 				status: "Draft",
-				assignee: [],
 				createdDate: "2025-01-01",
 				labels: [],
 				dependencies: [],
@@ -137,7 +136,7 @@ describe("Draft Prefix Migration", () => {
 				id: "task-5",
 				title: "Draft with Task ID",
 				status: "Draft",
-				assignee: ["@developer"],
+				assignee: "@developer",
 				createdDate: "2025-01-01",
 				labels: ["feature"],
 				dependencies: [],
@@ -152,7 +151,7 @@ describe("Draft Prefix Migration", () => {
 			// Verify ID was updated
 			const migratedDraft = await filesystem.loadDraft("draft-1");
 			expect(migratedDraft?.id).toBe("DRAFT-1"); // IDs normalized to uppercase
-			expect(migratedDraft?.assignee).toEqual(["@developer"]);
+			expect(migratedDraft?.assignee).toEqual("@developer");
 			expect(migratedDraft?.labels).toEqual(["feature"]);
 		});
 
@@ -179,7 +178,6 @@ describe("Draft Prefix Migration", () => {
 				const task: Task = {
 					...t,
 					status: "Draft",
-					assignee: [],
 					createdDate: "2025-01-01",
 					labels: [],
 					dependencies: [],
@@ -218,7 +216,6 @@ describe("Draft Prefix Migration", () => {
 				id: "task-1",
 				title: "Draft",
 				status: "Draft",
-				assignee: [],
 				createdDate: "2025-01-01",
 				labels: [],
 				dependencies: [],
@@ -260,7 +257,6 @@ describe("Draft Prefix Migration", () => {
 				id: "draft-1",
 				title: "Existing Draft",
 				status: "Draft",
-				assignee: [],
 				createdDate: "2025-01-01",
 				labels: [],
 				dependencies: [],
@@ -273,7 +269,6 @@ describe("Draft Prefix Migration", () => {
 				id: "task-5",
 				title: "Old Format Draft",
 				status: "Draft",
-				assignee: [],
 				createdDate: "2025-01-01",
 				labels: [],
 				dependencies: [],

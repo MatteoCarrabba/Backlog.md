@@ -7,7 +7,6 @@ function t(id: string, deps: string[] = []): Task {
 		id,
 		title: id,
 		status: "To Do",
-		assignee: [],
 		createdDate: "2025-01-01",
 		labels: [],
 		dependencies: deps,

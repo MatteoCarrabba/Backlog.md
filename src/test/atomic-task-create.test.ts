@@ -44,11 +44,6 @@ describe("atomic task creation", () => {
 		const core = new Core(testDir);
 		await initializeTestProject(core, "Atomic Create Test", false);
 
-		const config = await core.fs.loadConfig();
-		if (config) {
-			config.checkActiveBranches = false;
-			await core.fs.saveConfig(config);
-		}
 	});
 
 	afterEach(async () => {

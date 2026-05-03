@@ -142,7 +142,6 @@ describe("Task ID Generation with Archives", () => {
 			id: "task-1.1", // Lowercase - legacy format
 			title: "Legacy Subtask",
 			status: "To Do",
-			assignee: [],
 			createdDate: "2025-01-01",
 			labels: [],
 			dependencies: [],

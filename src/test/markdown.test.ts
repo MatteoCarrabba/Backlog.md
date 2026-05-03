@@ -80,8 +80,7 @@ Fix the login bug that prevents users from signing in.
 			expect(task.id).toBe("task-1");
 			expect(task.title).toBe("Fix login bug");
 			expect(task.status).toBe("In Progress");
-			expect(task.assignee).toEqual(["@developer"]);
-			expect(task.reporter).toBe("@manager");
+			expect(task.assignee).toBe("@developer");
 			expect(task.createdDate).toBe("2025-06-03");
 			expect(task.labels).toEqual(["bug", "frontend"]);
 			expect(task.milestone).toBe("v1.0");
@@ -108,8 +107,7 @@ Just a basic task.`;
 			expect(task.id).toBe("task-2");
 			expect(task.title).toBe("Simple task");
 			expect(task.status).toBe("");
-			expect(task.assignee).toEqual([]);
-			expect(task.reporter).toBeUndefined();
+			expect(task.assignee).toBeUndefined();
 			expect(task.labels).toEqual([]);
 			expect(task.dependencies).toEqual([]);
 			expect(task.acceptanceCriteriaItems).toEqual([]);
@@ -213,55 +211,7 @@ Test task.`;
 
 			const task = parseTask(content);
 
-			expect(task.assignee).toEqual(["@MrLesk"]);
-		});
-
-		it("should parse unquoted reporter names starting with @", () => {
-			const content = `---
-id: task-6
-title: "Reporter Test"
-assignee: []
-reporter: @MrLesk
-created_date: 2025-06-08
----
-
-Test task with reporter.`;
-
-			const task = parseTask(content);
-
-			expect(task.reporter).toBe("@MrLesk");
-		});
-
-		it("should parse inline assignee lists with unquoted @ handles", () => {
-			const content = `---
-id: task-7
-title: "Inline Assignees"
-assignee: [@alice, "@bob"]
-status: To Do
-created_date: 2025-06-08
----
-
-Test task with inline list.`;
-
-			const task = parseTask(content);
-
-			expect(task.assignee).toEqual(["@alice", "@bob"]);
-		});
-
-		it("should escape backslashes in inline @ lists", () => {
-			const content = `---
-id: task-8
-title: "Backslash Inline Assignees"
-assignee: [@domain\\\\user]
-status: To Do
-created_date: 2025-06-08
----
-
-Test task with inline list containing backslash.`;
-
-			const task = parseTask(content);
-
-			expect(task.assignee).toEqual(["@domain\\\\user"]);
+			expect(task.assignee).toBe("@MrLesk");
 		});
 	});
 
@@ -377,8 +327,7 @@ describe("Markdown Serializer", () => {
 				id: "task-1",
 				title: "Test Task",
 				status: "To Do",
-				assignee: ["@developer"],
-				reporter: "@manager",
+				assignee: "@developer",
 				createdDate: "2025-06-03",
 				labels: ["bug", "frontend"],
 				milestone: "v1.0",
@@ -408,7 +357,6 @@ describe("Markdown Serializer", () => {
 				id: "task-parent",
 				title: "Parent Task",
 				status: "In Progress",
-				assignee: [],
 				createdDate: "2025-06-03",
 				labels: [],
 				dependencies: [],
@@ -428,7 +376,6 @@ describe("Markdown Serializer", () => {
 				id: "task-1.1",
 				title: "Subtask",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2025-06-03",
 				labels: [],
 				dependencies: [],
@@ -446,7 +393,6 @@ describe("Markdown Serializer", () => {
 				id: "task-minimal",
 				title: "Minimal Task",
 				status: "Draft",
-				assignee: [],
 				createdDate: "2025-06-03",
 				labels: [],
 				dependencies: [],
@@ -467,7 +413,6 @@ describe("Markdown Serializer", () => {
 				id: "task-clean",
 				title: "Cleanup Task",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2025-06-10",
 				labels: [],
 				dependencies: [],
@@ -488,7 +433,6 @@ describe("Markdown Serializer", () => {
 				id: "task-freeform",
 				title: "Legacy Criteria Task",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2025-06-11",
 				labels: [],
 				dependencies: [],

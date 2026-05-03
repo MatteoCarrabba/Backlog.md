@@ -19,7 +19,6 @@ describe("TUI documentation display", () => {
 				id: "TASK-1",
 				title: "Documented task",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2025-01-01",
 				labels: [],
 				dependencies: [],

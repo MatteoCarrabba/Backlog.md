@@ -7,7 +7,6 @@ function createTask(id: string, status: string): Task {
 		id,
 		title: `Title for ${id}`,
 		status,
-		assignee: [],
 		createdDate: "2025-01-01",
 		labels: [],
 		dependencies: [],

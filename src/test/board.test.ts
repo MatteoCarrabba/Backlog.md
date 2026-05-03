@@ -14,7 +14,6 @@ describe("exportKanbanBoardToFile", () => {
 				id: "task-1",
 				title: "First",
 				status: "To Do",
-				assignee: [],
 				createdDate: "",
 				labels: [],
 				dependencies: [],
@@ -43,7 +42,6 @@ describe("exportKanbanBoardToFile", () => {
 				id: "task-1",
 				title: "First",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2025-01-01",
 				updatedDate: "2025-01-08 10:00",
 				labels: [],
@@ -53,7 +51,6 @@ describe("exportKanbanBoardToFile", () => {
 				id: "task-3",
 				title: "Third",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2025-01-03",
 				updatedDate: "2025-01-09 10:00",
 				labels: [],
@@ -63,7 +60,6 @@ describe("exportKanbanBoardToFile", () => {
 				id: "task-2",
 				title: "Second",
 				status: "Done",
-				assignee: [],
 				createdDate: "2025-01-02",
 				updatedDate: "2025-01-10 12:00",
 				labels: [],
@@ -73,7 +69,6 @@ describe("exportKanbanBoardToFile", () => {
 				id: "task-4",
 				title: "Fourth",
 				status: "Done",
-				assignee: [],
 				createdDate: "2025-01-04",
 				updatedDate: "2025-01-05 10:00",
 				labels: [],
@@ -83,7 +78,6 @@ describe("exportKanbanBoardToFile", () => {
 				id: "task-5",
 				title: "Fifth",
 				status: "Done",
-				assignee: [],
 				createdDate: "2025-01-05",
 				updatedDate: "2025-01-10 14:00",
 				labels: [],
@@ -131,7 +125,7 @@ describe("exportKanbanBoardToFile", () => {
 				id: "task-204",
 				title: "Test Task",
 				status: "To Do",
-				assignee: ["alice", "bob"],
+				assignee: "alice",
 				createdDate: "2025-01-01",
 				labels: ["enhancement", "ui"],
 				dependencies: [],
@@ -140,7 +134,6 @@ describe("exportKanbanBoardToFile", () => {
 				id: "task-205",
 				title: "Subtask Example",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2025-01-02",
 				labels: [],
 				dependencies: [],
@@ -156,7 +149,7 @@ describe("exportKanbanBoardToFile", () => {
 		expect(content).toContain("└─ **TASK-205**");
 
 		// Check assignee formatting with @ prefix
-		expect(content).toContain("[@alice, @bob]");
+		expect(content).toContain("@alice");
 
 		// Check label formatting with # prefix and italics
 		expect(content).toContain("*#enhancement #ui*");
@@ -176,7 +169,7 @@ describe("exportKanbanBoardToFile", () => {
 				id: "task-100",
 				title: "Test @ Handling",
 				status: "To Do",
-				assignee: ["@claude", "alice", "@bob"],
+				assignee: "@claude",
 				createdDate: "2025-01-01",
 				labels: [],
 				dependencies: [],
@@ -187,9 +180,8 @@ describe("exportKanbanBoardToFile", () => {
 		const content = await Bun.file(file).text();
 
 		// Check that we don't get double @ symbols
-		expect(content).toContain("[@claude, @alice, @bob]");
+		expect(content).toContain("@claude");
 		expect(content).not.toContain("@@claude");
-		expect(content).not.toContain("@@bob");
 
 		await rm(dir, { recursive: true, force: true });
 	});
@@ -210,7 +202,6 @@ describe("buildKanbanStatusGroups", () => {
 				id: "task-1",
 				title: "Blocked Task",
 				status: "Blocked",
-				assignee: [],
 				createdDate: "2025-01-02",
 				labels: [],
 				dependencies: [],
@@ -219,7 +210,6 @@ describe("buildKanbanStatusGroups", () => {
 				id: "task-2",
 				title: "Lowercase todo",
 				status: "to do",
-				assignee: [],
 				createdDate: "2025-01-03",
 				labels: [],
 				dependencies: [],
@@ -240,7 +230,6 @@ describe("generateMilestoneGroupedBoard", () => {
 				id: "task-1",
 				title: "By ID",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2026-01-01",
 				labels: [],
 				dependencies: [],
@@ -250,7 +239,6 @@ describe("generateMilestoneGroupedBoard", () => {
 				id: "task-2",
 				title: "By title",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2026-01-01",
 				labels: [],
 				dependencies: [],
@@ -278,7 +266,6 @@ describe("generateMilestoneGroupedBoard", () => {
 				id: "task-1",
 				title: "Active by ID",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2026-01-01",
 				labels: [],
 				dependencies: [],
@@ -288,7 +275,6 @@ describe("generateMilestoneGroupedBoard", () => {
 				id: "task-2",
 				title: "Title alias",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2026-01-01",
 				labels: [],
 				dependencies: [],

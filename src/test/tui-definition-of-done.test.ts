@@ -19,7 +19,6 @@ describe("TUI Definition of Done display", () => {
 				id: "TASK-1",
 				title: "Definition of Done task",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2025-01-01",
 				labels: [],
 				dependencies: [],

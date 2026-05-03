@@ -68,7 +68,6 @@ describe("Core.editTaskInTui", () => {
 			id: "task-1",
 			title: "Editor Flow Task",
 			status: "To Do",
-			assignee: [],
 			createdDate: "2026-02-11 20:00",
 			labels: [],
 			dependencies: [],

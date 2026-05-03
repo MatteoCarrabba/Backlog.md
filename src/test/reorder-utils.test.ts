@@ -19,7 +19,6 @@ const buildTask = (id: string, status: string, ordinal?: number): Task => ({
 	id,
 	title: `Task ${id}`,
 	status,
-	assignee: [],
 	createdDate: FIXED_DATE,
 	labels: [],
 	dependencies: [],

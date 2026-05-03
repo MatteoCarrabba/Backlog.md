@@ -58,7 +58,7 @@ async function createTaskViaCore(
 					.map((label) => label.trim())
 					.filter((label) => label.length > 0)
 			: undefined,
-		assignee: options.assignee ? [options.assignee] : undefined,
+		assignee: options.assignee,
 		dependencies: options.dependencies ? normalizeDependencies(options.dependencies) : undefined,
 		parentTaskId: options.parent
 			? hasAnyPrefix(options.parent)
@@ -155,7 +155,7 @@ async function editTaskViaCore(
 			...(options.title && { title: options.title }),
 			...(options.description && { description: options.description }),
 			...(options.status && { status: options.status }),
-			...(options.assignee && { assignee: [options.assignee] }),
+			...(options.assignee && { assignee: options.assignee }),
 			...(options.labels && {
 				labels: options.labels
 					.split(",")
@@ -222,8 +222,8 @@ async function viewTaskViaCore(
 		let output = `Task ${taskId} - ${task.title}`;
 		if (options.plain) {
 			output += `\nStatus: ${task.status}`;
-			if (task.assignee?.length > 0) {
-				output += `\nAssignee: ${task.assignee.join(", ")}`;
+			if (task.assignee) {
+				output += `\nAssignee: ${task.assignee}`;
 			}
 			if (task.labels?.length > 0) {
 				output += `\nLabels: ${task.labels.join(", ")}`;
@@ -328,9 +328,8 @@ async function listTasksViaCore(
 
 		// Filter by assignee if provided
 		if (options.assignee) {
-			filteredTasks = filteredTasks.filter((task) =>
-				task.assignee.some((a) => a.toLowerCase().includes(options.assignee?.toLowerCase() ?? "")),
-			);
+			const needle = options.assignee.toLowerCase();
+			filteredTasks = filteredTasks.filter((task) => task.assignee?.toLowerCase().includes(needle));
 		}
 
 		// Format output to match CLI output

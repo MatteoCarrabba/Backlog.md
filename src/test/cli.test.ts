@@ -449,7 +449,6 @@ describe("CLI Integration", () => {
 					id: "task-1",
 					title: "Cross-branch dependency target",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-09",
 					labels: [],
 					dependencies: [],
@@ -501,7 +500,6 @@ describe("CLI Integration", () => {
 					id: "task-1",
 					title: "First Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -515,7 +513,6 @@ describe("CLI Integration", () => {
 					id: "task-2",
 					title: "Second Task",
 					status: "Done",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -529,7 +526,6 @@ describe("CLI Integration", () => {
 					id: "task-3",
 					title: "Third Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -567,7 +563,6 @@ describe("CLI Integration", () => {
 					id: "task-1",
 					title: "First Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -580,7 +575,6 @@ describe("CLI Integration", () => {
 					id: "task-2",
 					title: "Second Task",
 					status: "Done",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -604,7 +598,6 @@ describe("CLI Integration", () => {
 					id: "task-1",
 					title: "First Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -617,7 +610,6 @@ describe("CLI Integration", () => {
 					id: "task-2",
 					title: "Second Task",
 					status: "Done",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -652,7 +644,7 @@ describe("CLI Integration", () => {
 					id: "task-1",
 					title: "Assigned Task",
 					status: "To Do",
-					assignee: ["alice"],
+					assignee: "alice",
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -665,7 +657,6 @@ describe("CLI Integration", () => {
 					id: "task-2",
 					title: "Unassigned Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -700,7 +691,7 @@ describe("CLI Integration", () => {
 				id: "task-1",
 				title: "Test View Task",
 				status: "To Do",
-				assignee: ["testuser"],
+				assignee: "testuser",
 				createdDate: "2025-06-08",
 				labels: ["test", "cli"],
 				dependencies: [],
@@ -715,7 +706,7 @@ describe("CLI Integration", () => {
 			expect(loadedTask?.id).toBe("TASK-1"); // IDs normalized to uppercase
 			expect(loadedTask?.title).toBe("Test View Task");
 			expect(loadedTask?.status).toBe("To Do");
-			expect(loadedTask?.assignee).toEqual(["testuser"]);
+			expect(loadedTask?.assignee).toEqual("testuser");
 			expect(loadedTask?.labels).toEqual(["test", "cli"]);
 			expect(loadedTask?.rawContent).toBe("This is a test task for view command");
 		});
@@ -729,7 +720,6 @@ describe("CLI Integration", () => {
 					id: "task-5",
 					title: "Prefix Test Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -763,7 +753,6 @@ describe("CLI Integration", () => {
 				id: "task-1",
 				title: "Read Only Test",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2025-06-08",
 				labels: ["readonly"],
 				dependencies: [],
@@ -802,7 +791,6 @@ describe("CLI Integration", () => {
 					id: "task-1",
 					title: "Shortcut Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -842,7 +830,6 @@ describe("CLI Integration", () => {
 					id: "task-1",
 					title: "Original Title",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -883,7 +870,6 @@ describe("CLI Integration", () => {
 					id: "task-2",
 					title: "Assignee Test",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -893,11 +879,11 @@ describe("CLI Integration", () => {
 			);
 
 			// Update assignee
-			await core.updateTaskFromInput("task-2", { assignee: ["newuser@example.com"] }, false);
+			await core.updateTaskFromInput("task-2", { assignee: "newuser@example.com" }, false);
 
 			// Verify assignee was updated
 			const updatedTask = await core.filesystem.loadTask("task-2");
-			expect(updatedTask?.assignee).toEqual(["newuser@example.com"]);
+			expect(updatedTask?.assignee).toEqual("newuser@example.com");
 		});
 
 		it("should replace all labels with new labels", async () => {
@@ -909,7 +895,6 @@ describe("CLI Integration", () => {
 					id: "task-3",
 					title: "Label Replace Test",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: ["old1", "old2"],
 					dependencies: [],
@@ -935,7 +920,6 @@ describe("CLI Integration", () => {
 					id: "task-4",
 					title: "Label Add Test",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: ["existing"],
 					dependencies: [],
@@ -961,7 +945,6 @@ describe("CLI Integration", () => {
 					id: "task-5",
 					title: "Label Remove Test",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: ["keep1", "remove", "keep2"],
 					dependencies: [],
@@ -994,7 +977,6 @@ describe("CLI Integration", () => {
 					id: "task-6",
 					title: "Updated Date Test",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-07",
 					labels: [],
 					dependencies: [],
@@ -1022,7 +1004,6 @@ describe("CLI Integration", () => {
 					id: "task-7",
 					title: "Commit Test",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -1051,7 +1032,7 @@ describe("CLI Integration", () => {
 					id: "task-8",
 					title: "YAML Test",
 					status: "To Do",
-					assignee: ["testuser"],
+					assignee: "testuser",
 					createdDate: "2025-06-08",
 					labels: ["yaml", "test"],
 					dependencies: ["task-1"],
@@ -1075,7 +1056,7 @@ describe("CLI Integration", () => {
 			expect(updatedTask?.id).toBe("TASK-8"); // IDs normalized to uppercase
 			expect(updatedTask?.title).toBe("Updated YAML Test");
 			expect(updatedTask?.status).toBe("In Progress");
-			expect(updatedTask?.assignee).toEqual(["testuser"]);
+			expect(updatedTask?.assignee).toEqual("testuser");
 			expect(updatedTask?.createdDate).toBe("2025-06-08");
 			const today = new Date().toISOString().slice(0, 16).replace("T", " ");
 			expect(updatedTask?.updatedDate).toBe(today);
@@ -1105,7 +1086,6 @@ describe("CLI Integration", () => {
 					id: "task-1",
 					title: "Archive Test Task",
 					status: "Done",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: ["completed"],
 					dependencies: [],
@@ -1144,7 +1124,6 @@ describe("CLI Integration", () => {
 					id: "task-2",
 					title: "Demote Test Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: ["needs-revision"],
 					dependencies: [],
@@ -1261,7 +1240,6 @@ describe("CLI Integration", () => {
 					id: "task-5",
 					title: "Commit Archive Test",
 					status: "Done",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -1286,7 +1264,7 @@ describe("CLI Integration", () => {
 				id: "task-6",
 				title: "Content Preservation Test",
 				status: "In Progress",
-				assignee: ["testuser"],
+				assignee: "testuser",
 				createdDate: "2025-06-08",
 				labels: ["important", "preservation-test"],
 				dependencies: ["task-1", "task-2"],
@@ -1502,7 +1480,6 @@ describe("CLI Integration", () => {
 					id: "task-1",
 					title: "Todo Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -1516,7 +1493,6 @@ describe("CLI Integration", () => {
 					id: "task-2",
 					title: "Progress Task",
 					status: "In Progress",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -1530,7 +1506,6 @@ describe("CLI Integration", () => {
 					id: "task-3",
 					title: "Done Task",
 					status: "Done",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -1597,7 +1572,6 @@ describe("CLI Integration", () => {
 					id: "task-1",
 					title: "Todo Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-08",
 					labels: [],
 					dependencies: [],
@@ -1628,7 +1602,6 @@ describe("CLI Integration", () => {
 					id: "task-1",
 					title: "Shortcut Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-09",
 					labels: [],
 					dependencies: [],
@@ -1659,7 +1632,6 @@ describe("CLI Integration", () => {
 				id: "task-1",
 				title: "Remote Task",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2025-06-09",
 				labels: [],
 				dependencies: [],
@@ -1720,7 +1692,6 @@ describe("CLI Integration", () => {
 					id: "task-99",
 					title: "Default Cmd Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-10",
 					labels: [],
 					dependencies: [],
@@ -1744,7 +1715,6 @@ describe("CLI Integration", () => {
 					id: "task-1",
 					title: "Export Test Task",
 					status: "To Do",
-					assignee: [],
 					createdDate: "2025-06-09",
 					labels: [],
 					dependencies: [],

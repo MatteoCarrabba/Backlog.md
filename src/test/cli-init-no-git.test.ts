@@ -53,8 +53,6 @@ describe("CLI init without Git", () => {
 		const config = await core.filesystem.loadConfig();
 
 		expect(config?.projectName).toBe("Filesystem Project");
-		expect(config?.checkActiveBranches).toBe(false);
-		expect(config?.remoteOperations).toBe(false);
 		expect(config?.autoCommit).toBe(false);
 		expect(config?.bypassGitHooks).toBe(false);
 		expect(config?.filesystemOnly).toBe(true);
@@ -66,11 +64,8 @@ describe("CLI init without Git", () => {
 
 		await initializeProject(core, {
 			projectName: "Core Filesystem Project",
-			integrationMode: "none",
 			filesystemOnly: true,
 			advancedConfig: {
-				checkActiveBranches: true,
-				remoteOperations: true,
 				autoCommit: true,
 				bypassGitHooks: true,
 			},
@@ -78,8 +73,6 @@ describe("CLI init without Git", () => {
 
 		const config = await core.filesystem.loadConfig();
 
-		expect(config?.checkActiveBranches).toBe(false);
-		expect(config?.remoteOperations).toBe(false);
 		expect(config?.autoCommit).toBe(false);
 		expect(config?.bypassGitHooks).toBe(false);
 		expect(config?.filesystemOnly).toBe(true);

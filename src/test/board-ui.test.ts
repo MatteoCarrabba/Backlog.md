@@ -8,7 +8,6 @@ const createTestTask = (id: string, title: string, status: string): Task => ({
 	id,
 	title,
 	status,
-	assignee: [],
 	createdDate: "2025-01-01",
 	labels: [],
 	dependencies: [],

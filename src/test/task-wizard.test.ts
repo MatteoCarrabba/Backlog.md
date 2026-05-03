@@ -61,7 +61,7 @@ describe("task wizard", () => {
 		expect(input?.description).toBe("Wizard description");
 		expect(input?.status).toBe("In Progress");
 		expect(input?.priority).toBe("medium");
-		expect(input?.assignee).toEqual(["alice", "@bob"]);
+		expect(input?.assignee).toBe("alice, @bob");
 		expect(input?.labels).toEqual(["cli", "wizard"]);
 		expect(input?.acceptanceCriteria).toEqual([
 			{ text: "First criterion", checked: false },
@@ -81,7 +81,7 @@ describe("task wizard", () => {
 			title: "Old title",
 			status: "To Do",
 			priority: "low",
-			assignee: ["alice"],
+			assignee: "alice",
 			createdDate: "2026-02-20 12:00",
 			labels: ["existing"],
 			dependencies: ["task-1"],
@@ -127,7 +127,7 @@ describe("task wizard", () => {
 		expect(updateInput?.description).toBe("New description");
 		expect(updateInput?.status).toBe("In Progress");
 		expect(updateInput?.priority).toBe("high");
-		expect(updateInput?.assignee).toEqual(["alice", "bob"]);
+		expect(updateInput?.assignee).toBe("alice, bob");
 		expect(updateInput?.labels).toEqual(["existing", "cli"]);
 		expect(updateInput?.dependencies).toEqual(["TASK-2", "TASK-3"]);
 		expect(updateInput?.references).toEqual(["docs/new.md", "src/cli.ts"]);

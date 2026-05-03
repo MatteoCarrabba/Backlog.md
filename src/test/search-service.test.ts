@@ -24,8 +24,7 @@ describe("SearchService", () => {
 		id: "task-1",
 		title: "Centralized search task",
 		status: "In Progress",
-		assignee: ["@codex"],
-		reporter: "@codex",
+		assignee: "@codex",
 		createdDate: "2025-09-19 09:00",
 		updatedDate: "2025-09-19 09:10",
 		labels: ["search"],
@@ -190,7 +189,7 @@ describe("SearchService", () => {
 			...baseTask,
 			id: "task-2",
 			title: "Assigned search task",
-			assignee: ["@alex"],
+			assignee: "@alex",
 			rawContent: "## Description\nAssigned search work",
 		};
 

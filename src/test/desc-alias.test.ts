@@ -66,7 +66,6 @@ describe("--desc alias functionality", () => {
 				id: "task-1",
 				title: "Edit test task",
 				status: "To Do",
-				assignee: [],
 				createdDate: "2025-07-04",
 				labels: [],
 				dependencies: [],
