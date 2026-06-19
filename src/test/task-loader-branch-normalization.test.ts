@@ -7,11 +7,11 @@ class MockGit implements Partial<GitOperations> {
 
 	async listFilesInTree(ref: string, _path: string): Promise<string[]> {
 		this.refs.push(ref);
-		return ["backlog/tasks/task-1 - Test.md"];
+		return ["_tasks/tasks/task-1 - Test.md"];
 	}
 
 	async getBranchLastModifiedMap(_ref: string, _path: string): Promise<Map<string, Date>> {
-		return new Map([["backlog/tasks/task-1 - Test.md", new Date()]]);
+		return new Map([["_tasks/tasks/task-1 - Test.md", new Date()]]);
 	}
 }
 

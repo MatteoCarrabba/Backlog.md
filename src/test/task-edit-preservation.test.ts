@@ -34,7 +34,7 @@ describe("Task edit section preservation", () => {
 	});
 
 	it("preserves legacy task file identity and body when editing only labels", async () => {
-		const tasksDir = join(TEST_DIR, "backlog", "tasks");
+		const tasksDir = join(TEST_DIR, "_tasks", "tasks");
 		const taskPath = join(tasksDir, "task-1 - hello world.md");
 		await Bun.write(
 			taskPath,

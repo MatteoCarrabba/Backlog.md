@@ -8,12 +8,12 @@ import { createUniqueTestDir, initializeTestProject, safeCleanup } from "./test-
 let TEST_DIR: string;
 
 const readConfigFile = async (root: string): Promise<string> => {
-	const configPath = join(root, "backlog", "config.yml");
+	const configPath = join(root, "_tasks", "config.yml");
 	return await readFile(configPath, "utf8");
 };
 
 const writeConfigFile = async (root: string, content: string): Promise<void> => {
-	const configPath = join(root, "backlog", "config.yml");
+	const configPath = join(root, "_tasks", "config.yml");
 	await writeFile(configPath, content);
 };
 

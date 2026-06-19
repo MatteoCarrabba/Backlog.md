@@ -164,7 +164,7 @@ describe("Auto-commit configuration", () => {
 
 			// Commit the config change to start with a clean state
 			const git = await core.getGitOps();
-			await git.addFile(join(TEST_DIR, "backlog", "config.yml"));
+			await git.addFile(join(TEST_DIR, "_tasks", "config.yml"));
 			await git.commitChanges("Update autoCommit config for test");
 		});
 

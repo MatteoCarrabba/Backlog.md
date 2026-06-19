@@ -7,7 +7,7 @@ import type { BacklogConfig } from "../types/index.ts";
 
 describe("Config Loading & Migration", () => {
 	const testRoot = "/tmp/test-config-migration";
-	const backlogDir = join(testRoot, "backlog");
+	const backlogDir = join(testRoot, "_tasks");
 	const configPath = join(backlogDir, "config.yml");
 
 	beforeEach(async () => {
@@ -71,7 +71,7 @@ auto_commit: false`;
 		expect(config?.projectName).toBe("Legacy Project");
 
 		// Check that the directory stayed in place
-		const newBacklogExists = await Bun.file(join(testRoot, "backlog", "config.yml")).exists();
+		const newBacklogExists = await Bun.file(join(testRoot, "_tasks", "config.yml")).exists();
 		const oldBacklogExists = await Bun.file(join(testRoot, ".backlog", "config.yml")).exists();
 
 		expect(newBacklogExists).toBe(false);

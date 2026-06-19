@@ -1,10 +1,16 @@
 import type { AcceptanceCriterion } from "../types/index.ts";
 import { getStructuredSectionTitles } from "./section-titles.ts";
 
-export type StructuredSectionKey = "description" | "implementationPlan" | "implementationNotes" | "finalSummary";
+export type StructuredSectionKey =
+	| "description"
+	| "whyThisMatters"
+	| "implementationPlan"
+	| "implementationNotes"
+	| "finalSummary";
 
 export const STRUCTURED_SECTION_KEYS: Record<StructuredSectionKey, StructuredSectionKey> = {
 	description: "description",
+	whyThisMatters: "whyThisMatters",
 	implementationPlan: "implementationPlan",
 	implementationNotes: "implementationNotes",
 	finalSummary: "finalSummary",
@@ -17,6 +23,7 @@ interface SectionConfig {
 
 const SECTION_CONFIG: Record<StructuredSectionKey, SectionConfig> = {
 	description: { title: "Description", markerId: "DESCRIPTION" },
+	whyThisMatters: { title: "Why this matters", markerId: "WHY_THIS_MATTERS" },
 	implementationPlan: { title: "Implementation Plan", markerId: "PLAN" },
 	implementationNotes: { title: "Implementation Notes", markerId: "NOTES" },
 	finalSummary: { title: "Final Summary", markerId: "FINAL_SUMMARY" },
@@ -24,6 +31,7 @@ const SECTION_CONFIG: Record<StructuredSectionKey, SectionConfig> = {
 
 const SECTION_INSERTION_ORDER: StructuredSectionKey[] = [
 	"description",
+	"whyThisMatters",
 	"implementationPlan",
 	"implementationNotes",
 	"finalSummary",
@@ -272,6 +280,7 @@ export function extractStructuredSection(content: string, key: StructuredSection
 
 export interface StructuredSectionValues {
 	description?: string;
+	whyThisMatters?: string;
 	implementationPlan?: string;
 	implementationNotes?: string;
 	finalSummary?: string;
@@ -289,15 +298,32 @@ export function updateStructuredSections(content: string, sections: SectionValue
 	working = working.trim();
 
 	const description = sections.description?.trim() || "";
+	const whyThisMatters = sections.whyThisMatters?.trim() || "";
 	const plan = sections.implementationPlan?.trim() || "";
 	const notes = sections.implementationNotes?.trim() || "";
 	const finalSummary = sections.finalSummary?.trim() || "";
 
 	let tail = working;
 
+	if (whyThisMatters) {
+		const whyBlock = buildSectionBlock("whyThisMatters", whyThisMatters);
+		let res = insertAfterSection(tail, ACCEPTANCE_CRITERIA_TITLE, whyBlock);
+		if (!res.inserted) {
+			res = insertAfterSection(tail, getConfig("description").title, whyBlock);
+		}
+		if (!res.inserted) {
+			tail = insertAtStart(tail, whyBlock);
+		} else {
+			tail = res.content;
+		}
+	}
+
 	if (plan) {
 		const planBlock = buildSectionBlock("implementationPlan", plan);
-		let res = insertAfterSection(tail, ACCEPTANCE_CRITERIA_TITLE, planBlock);
+		let res = insertAfterSection(tail, getConfig("whyThisMatters").title, planBlock);
+		if (!res.inserted) {
+			res = insertAfterSection(tail, ACCEPTANCE_CRITERIA_TITLE, planBlock);
+		}
 		if (!res.inserted) {
 			res = insertAfterSection(tail, getConfig("description").title, planBlock);
 		}
@@ -350,6 +376,7 @@ export function updateStructuredSections(content: string, sections: SectionValue
 export function getStructuredSections(content: string): StructuredSectionValues {
 	return {
 		description: extractStructuredSection(content, "description") || undefined,
+		whyThisMatters: extractStructuredSection(content, "whyThisMatters") || undefined,
 		implementationPlan: extractStructuredSection(content, "implementationPlan") || undefined,
 		implementationNotes: extractStructuredSection(content, "implementationNotes") || undefined,
 		finalSummary: extractStructuredSection(content, "finalSummary") || undefined,

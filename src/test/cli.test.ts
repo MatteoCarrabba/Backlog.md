@@ -43,7 +43,7 @@ describe("CLI Integration", () => {
 			await initializeTestProject(core, "CLI Test Project", true);
 
 			// Verify directory structure was created
-			const configExists = await Bun.file(join(TEST_DIR, "backlog", "config.yml")).exists();
+			const configExists = await Bun.file(join(TEST_DIR, "_tasks", "config.yml")).exists();
 			expect(configExists).toBe(true);
 
 			// Verify config content
@@ -68,16 +68,16 @@ describe("CLI Integration", () => {
 
 			// Check all expected directories exist
 			const expectedDirs = [
-				"backlog",
-				"backlog/tasks",
-				"backlog/drafts",
-				"backlog/archive",
-				"backlog/archive/tasks",
-				"backlog/archive/drafts",
-				"backlog/archive/milestones",
-				"backlog/milestones",
-				"backlog/docs",
-				"backlog/decisions",
+				"_tasks",
+				"_tasks/tasks",
+				"_tasks/drafts",
+				"_tasks/archive",
+				"_tasks/archive/tasks",
+				"_tasks/archive/drafts",
+				"_tasks/archive/milestones",
+				"_tasks/milestones",
+				"_tasks/docs",
+				"_tasks/decisions",
 			];
 
 			for (const dir of expectedDirs) {
@@ -252,13 +252,13 @@ describe("CLI Integration", () => {
 			await $`git config user.name "Test User"`.cwd(TEST_DIR).quiet();
 			await $`git config user.email test@example.com`.cwd(TEST_DIR).quiet();
 
-			const output = await $`bun ${CLI_PATH} init HiddenProj --defaults --integration-mode none --backlog-dir .backlog`
+			const output = await $`bun ${CLI_PATH} init HiddenProj --defaults --backlog-dir .backlog`
 				.cwd(TEST_DIR)
 				.text();
 
 			expect(output).toContain("Backlog directory: .backlog");
 			expect(await Bun.file(join(TEST_DIR, ".backlog", "config.yml")).exists()).toBe(true);
-			expect(await Bun.file(join(TEST_DIR, "backlog", "config.yml")).exists()).toBe(false);
+			expect(await Bun.file(join(TEST_DIR, "_tasks", "config.yml")).exists()).toBe(false);
 		});
 
 		it("should store custom non-interactive backlog dir in root backlog.config.yml", async () => {
@@ -267,7 +267,7 @@ describe("CLI Integration", () => {
 			await $`git config user.email test@example.com`.cwd(TEST_DIR).quiet();
 
 			const output =
-				await $`bun ${CLI_PATH} init CustomProj --defaults --integration-mode none --backlog-dir planning/backlog-data`
+				await $`bun ${CLI_PATH} init CustomProj --defaults --backlog-dir planning/backlog-data`
 					.cwd(TEST_DIR)
 					.text();
 
@@ -284,7 +284,7 @@ describe("CLI Integration", () => {
 			await $`git config user.email test@example.com`.cwd(TEST_DIR).quiet();
 
 			const result =
-				await $`bun ${CLI_PATH} init InvalidDirProj --defaults --integration-mode none --backlog-dir ../outside`
+				await $`bun ${CLI_PATH} init InvalidDirProj --defaults --backlog-dir ../outside`
 					.cwd(TEST_DIR)
 					.nothrow();
 			const output = result.stdout.toString() + result.stderr.toString();
@@ -297,9 +297,9 @@ describe("CLI Integration", () => {
 			await $`git config user.name "Test User"`.cwd(TEST_DIR).quiet();
 			await $`git config user.email test@example.com`.cwd(TEST_DIR).quiet();
 
-			await $`bun ${CLI_PATH} init ReinitProj --defaults --integration-mode none`.cwd(TEST_DIR).quiet();
+			await $`bun ${CLI_PATH} init ReinitProj --defaults`.cwd(TEST_DIR).quiet();
 
-			const result = await $`bun ${CLI_PATH} init ReinitProj --defaults --integration-mode none --backlog-dir .backlog`
+			const result = await $`bun ${CLI_PATH} init ReinitProj --defaults --backlog-dir .backlog`
 				.cwd(TEST_DIR)
 				.nothrow();
 			const output = result.stdout.toString() + result.stderr.toString();
@@ -397,7 +397,7 @@ describe("CLI Integration", () => {
 			config.autoCommit = true;
 			await core.filesystem.saveConfig(config);
 			const git = await core.getGitOps();
-			await git.addFile(join(TEST_DIR, "backlog", "config.yml"));
+			await git.addFile(join(TEST_DIR, "_tasks", "config.yml"));
 			await git.commitChanges("backlog: Enable autoCommit for CLI create tests");
 		});
 
@@ -1104,7 +1104,7 @@ describe("CLI Integration", () => {
 
 			// Verify task exists in archive
 			const { readdir } = await import("node:fs/promises");
-			const archiveFiles = await readdir(join(TEST_DIR, "backlog", "archive", "tasks"));
+			const archiveFiles = await readdir(join(TEST_DIR, "_tasks", "archive", "tasks"));
 			expect(archiveFiles.some((f) => f.startsWith("task-1"))).toBe(true);
 		});
 
@@ -1142,7 +1142,7 @@ describe("CLI Integration", () => {
 
 			// Verify demoted draft has new draft- ID
 			const { readdir } = await import("node:fs/promises");
-			const draftsFiles = await readdir(join(TEST_DIR, "backlog", "drafts"));
+			const draftsFiles = await readdir(join(TEST_DIR, "_tasks", "drafts"));
 			expect(draftsFiles.some((f) => f.startsWith("draft-"))).toBe(true);
 
 			// Verify draft can be loaded with draft- ID
@@ -1174,7 +1174,7 @@ describe("CLI Integration", () => {
 
 			// Verify promoted task has new task- ID
 			const { readdir } = await import("node:fs/promises");
-			const tasksFiles = await readdir(join(TEST_DIR, "backlog", "tasks"));
+			const tasksFiles = await readdir(join(TEST_DIR, "_tasks", "tasks"));
 			expect(tasksFiles.some((f) => f.startsWith("task-"))).toBe(true);
 
 			// Verify task can be loaded with task- ID
@@ -1206,7 +1206,7 @@ describe("CLI Integration", () => {
 
 			// Verify draft exists in archive
 			const { readdir } = await import("node:fs/promises");
-			const archiveFiles = await readdir(join(TEST_DIR, "backlog", "archive", "drafts"));
+			const archiveFiles = await readdir(join(TEST_DIR, "_tasks", "archive", "drafts"));
 			expect(archiveFiles.some((f) => f.startsWith(draft.id.toLowerCase()))).toBe(true);
 		});
 
@@ -1336,7 +1336,7 @@ describe("CLI Integration", () => {
 			expect(result.exitCode).toBe(0);
 			const stdout = result.stdout.toString();
 			expect(stdout).toContain("Created document doc-1");
-			expect(stdout).toContain("Path: backlog/docs/guides/setup/doc-1 - Setup-Guide.md");
+			expect(stdout).toContain("Path: _tasks/docs/guides/setup/doc-1 - Setup-Guide.md");
 
 			const core = new Core(TEST_DIR);
 			const docs = await core.filesystem.listDocuments();
@@ -1371,7 +1371,7 @@ describe("CLI Integration", () => {
 					.quiet();
 			expect(result.exitCode).toBe(0);
 			expect(result.stdout.toString()).toContain("Updated document doc-1");
-			expect(result.stdout.toString()).toContain("Path: backlog/docs/runbooks/doc-1 - Install-Runbook.md");
+			expect(result.stdout.toString()).toContain("Path: _tasks/docs/runbooks/doc-1 - Install-Runbook.md");
 
 			const docs = await core.filesystem.listDocuments();
 			const updated = docs.find((doc) => doc.id === "doc-1");
@@ -1667,7 +1667,7 @@ describe("CLI Integration", () => {
 
 			for (const branch of branches) {
 				const ref = `origin/${branch}`;
-				const files = await core.gitOps.listFilesInTree(ref, "backlog/tasks");
+				const files = await core.gitOps.listFilesInTree(ref, "_tasks/tasks");
 				for (const file of files) {
 					const content = await core.gitOps.showFile(ref, file);
 					const remoteTask = parseTask(content);

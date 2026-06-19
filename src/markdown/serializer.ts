@@ -81,6 +81,9 @@ export function serializeTask(task: Task): string {
 			contentBody = DefinitionOfDoneManager.updateContent(contentBody, task.definitionOfDoneItems);
 		}
 	}
+	if (typeof task.whyThisMatters === "string" && sectionChanged(rawContent, "whyThisMatters", task.whyThisMatters)) {
+		contentBody = updateTaskWhyThisMatters(contentBody, task.whyThisMatters);
+	}
 	if (
 		typeof task.implementationPlan === "string" &&
 		sectionChanged(rawContent, "implementationPlan", task.implementationPlan)
@@ -156,10 +159,22 @@ export function updateTaskAcceptanceCriteria(content: string, criteria: string[]
 	return useCRLF ? out.replace(/\n/g, "\r\n") : out;
 }
 
+export function updateTaskWhyThisMatters(content: string, whyThisMatters: string): string {
+	const sections = getStructuredSections(content);
+	return updateStructuredSections(content, {
+		description: sections.description ?? "",
+		whyThisMatters,
+		implementationPlan: sections.implementationPlan ?? "",
+		implementationNotes: sections.implementationNotes ?? "",
+		finalSummary: sections.finalSummary ?? "",
+	});
+}
+
 export function updateTaskImplementationPlan(content: string, plan: string): string {
 	const sections = getStructuredSections(content);
 	return updateStructuredSections(content, {
 		description: sections.description ?? "",
+		whyThisMatters: sections.whyThisMatters ?? "",
 		implementationPlan: plan,
 		implementationNotes: sections.implementationNotes ?? "",
 		finalSummary: sections.finalSummary ?? "",
@@ -170,6 +185,7 @@ export function updateTaskImplementationNotes(content: string, notes: string): s
 	const sections = getStructuredSections(content);
 	return updateStructuredSections(content, {
 		description: sections.description ?? "",
+		whyThisMatters: sections.whyThisMatters ?? "",
 		implementationPlan: sections.implementationPlan ?? "",
 		implementationNotes: notes,
 		finalSummary: sections.finalSummary ?? "",
@@ -180,6 +196,7 @@ export function updateTaskFinalSummary(content: string, summary: string): string
 	const sections = getStructuredSections(content);
 	return updateStructuredSections(content, {
 		description: sections.description ?? "",
+		whyThisMatters: sections.whyThisMatters ?? "",
 		implementationPlan: sections.implementationPlan ?? "",
 		implementationNotes: sections.implementationNotes ?? "",
 		finalSummary: summary,
@@ -199,6 +216,7 @@ export function appendTaskImplementationNotes(content: string, notesChunks: stri
 	const combined = existingNotes ? `${existingNotes}\n\n${appendedBlock}` : appendedBlock;
 	return updateStructuredSections(content, {
 		description: sections.description ?? "",
+		whyThisMatters: sections.whyThisMatters ?? "",
 		implementationPlan: sections.implementationPlan ?? "",
 		implementationNotes: combined,
 		finalSummary: sections.finalSummary ?? "",
@@ -209,6 +227,7 @@ export function updateTaskDescription(content: string, description: string): str
 	const sections = getStructuredSections(content);
 	return updateStructuredSections(content, {
 		description,
+		whyThisMatters: sections.whyThisMatters ?? "",
 		implementationPlan: sections.implementationPlan ?? "",
 		implementationNotes: sections.implementationNotes ?? "",
 		finalSummary: sections.finalSummary ?? "",

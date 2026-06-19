@@ -14,8 +14,7 @@ Full command reference for Backlog.md. For getting started, see [README.md](READ
 - **Project name** – identifier for your backlog (defaults to the current directory on re-run).
 - **Backlog folder** – choose `backlog/`, `.backlog/`, or a custom project-relative path.
 - **Config location** – for built-in folders, choose folder-local `config.yml` or root `backlog.config.yml`; custom paths use root `backlog.config.yml`.
-- **Integration choice** – decide whether your AI tools connect through the **MCP connector** (recommended) or stick with **CLI commands (legacy)**.
-- **Instruction files (CLI path only)** – when you choose the legacy CLI flow, pick which instruction files to create (CLAUDE.md, AGENTS.md, GEMINI.md, Copilot, or skip).
+- **Instruction files** – pick which agent instruction files to create (CLAUDE.md, AGENTS.md, GEMINI.md, Copilot, or skip).
 - **Advanced settings prompt** – default answer "No" finishes init immediately; choosing "Yes" jumps straight into the advanced wizard documented in [ADVANCED-CONFIG.md](ADVANCED-CONFIG.md).
 
 The advanced wizard includes interactive Definition of Done defaults editing (add/remove/reorder/clear), so project checklist defaults can be managed without manual YAML edits.
@@ -175,15 +174,6 @@ Manage task dependencies to create execution sequences and prevent circular rela
 |-------------|------------------------------------------------------|
 | Project overview | `backlog overview` (interactive TUI showing project statistics) |
 
-## Web Interface
-
-| Action      | Example                                              |
-|-------------|------------------------------------------------------|
-| Web interface | `backlog browser` (launches web UI on port 6420) |
-| Web custom port | `backlog browser --port 8080 --no-open` |
-
-To keep the Web UI running in the background with auto-start on boot, see [Running Backlog.md as a Service](backlog/docs/doc-003%20-%20Running-Backlog-Browser-as-a-Service.md).
-
 ## Documentation
 
 | Action      | Example                                              |
@@ -207,7 +197,7 @@ To keep the Web UI running in the background with auto-start on boot, see [Runni
 
 | Action                                          | Example                                              |
 |-------------------------------------------------|------------------------------------------------------|
-| Update agent legacy CLI agent instruction files | `backlog agents --update-instructions` (updates CLAUDE.md, AGENTS.md, GEMINI.md, .github/copilot-instructions.md) |
+| Update agent instruction files | `backlog agents --update-instructions` (updates CLAUDE.md, AGENTS.md, GEMINI.md, .github/copilot-instructions.md) |
 
 ## Maintenance
 

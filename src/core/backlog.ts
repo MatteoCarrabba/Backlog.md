@@ -14,6 +14,7 @@ import {
 	EntityType,
 	isLocalEditableTask,
 	type Milestone,
+	type Quadrant,
 	type SearchFilters,
 	type Sequence,
 	type Task,
@@ -181,7 +182,7 @@ export class Core {
 		this.fs = new FileSystem(projectRoot);
 		this.git = new GitOperations(projectRoot, null, () => this.fs.loadConfig());
 		// Disable watchers by default for CLI commands (non-interactive)
-		// Interactive modes (TUI, browser, MCP) should explicitly pass enableWatchers: true
+		// Interactive modes (e.g. TUI) should explicitly pass enableWatchers: true
 		this.enableWatchers = options?.enableWatchers ?? false;
 		// Note: Config is loaded lazily when needed since constructor can't be async
 	}
@@ -1042,6 +1043,7 @@ export class Core {
 						milestone: input.milestone.trim(),
 					}),
 				...(typeof input.description === "string" && { description: input.description }),
+				...(typeof input.whyThisMatters === "string" && { whyThisMatters: input.whyThisMatters }),
 				...(typeof input.implementationPlan === "string" && { implementationPlan: input.implementationPlan }),
 				...(typeof input.implementationNotes === "string" && { implementationNotes: input.implementationNotes }),
 				...(typeof input.finalSummary === "string" && { finalSummary: input.finalSummary }),
@@ -1151,6 +1153,22 @@ export class Core {
 			const normalizedPriority = this.normalizePriority(String(input.priority));
 			if (task.priority !== normalizedPriority) {
 				task.priority = normalizedPriority;
+				mutated = true;
+			}
+		}
+
+		if (input.quadrant !== undefined) {
+			const normalizedQuadrant =
+				input.quadrant === null ? undefined : (String(input.quadrant).toUpperCase() as Quadrant);
+			if (normalizedQuadrant !== undefined && !["Q1", "Q2", "Q3", "Q4"].includes(normalizedQuadrant)) {
+				throw new Error(`Invalid quadrant: ${input.quadrant}. Valid values are: Q1, Q2, Q3, Q4`);
+			}
+			if ((task.quadrant ?? undefined) !== normalizedQuadrant) {
+				if (normalizedQuadrant === undefined) {
+					delete task.quadrant;
+				} else {
+					task.quadrant = normalizedQuadrant;
+				}
 				mutated = true;
 			}
 		}
@@ -1381,6 +1399,17 @@ export class Core {
 			}
 			return { value: `${current}\n\n${additionBlock}`, changed: true };
 		};
+
+		if (input.clearWhyThisMatters) {
+			if (task.whyThisMatters !== undefined) {
+				delete task.whyThisMatters;
+				mutated = true;
+			}
+		}
+
+		applyStringField(input.whyThisMatters, task.whyThisMatters, (next) => {
+			task.whyThisMatters = next;
+		});
 
 		if (input.clearImplementationPlan) {
 			if (task.implementationPlan !== undefined) {

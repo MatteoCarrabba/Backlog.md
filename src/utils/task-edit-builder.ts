@@ -118,6 +118,15 @@ export function buildTaskUpdateInput(args: TaskEditArgs): TaskUpdateInput {
 		updateInput.modifiedFiles = modifiedFiles;
 	}
 
+	const whyThisMattersSet = args.whyThisMattersSet ?? args.whyThisMatters;
+	if (typeof whyThisMattersSet === "string") {
+		updateInput.whyThisMatters = whyThisMattersSet;
+	}
+
+	if (args.whyThisMattersClear) {
+		updateInput.clearWhyThisMatters = true;
+	}
+
 	const planSet = args.planSet ?? args.implementationPlan;
 	if (typeof planSet === "string") {
 		updateInput.implementationPlan = planSet;

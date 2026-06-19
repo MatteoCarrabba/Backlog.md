@@ -97,8 +97,8 @@ export async function initializeTestProject(
 	backlogDirectory?: string,
 ): Promise<void> {
 	const backlogDirectorySource = backlogDirectory
-		? backlogDirectory === "backlog" || backlogDirectory === ".backlog"
-			? (backlogDirectory as "backlog" | ".backlog")
+		? backlogDirectory === "_tasks" || backlogDirectory === ".backlog"
+			? (backlogDirectory as "_tasks" | ".backlog")
 			: "custom"
 		: undefined;
 	const configLocation = backlogDirectorySource === "custom" ? "root" : "folder";

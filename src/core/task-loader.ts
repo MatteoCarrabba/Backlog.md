@@ -94,7 +94,7 @@ function normalizeLocalBranch(branch: string, currentBranch: string): string | n
 export async function buildRemoteTaskIndex(
 	git: GitOperations,
 	branches: string[],
-	backlogDir = "backlog",
+	backlogDir = "_tasks",
 	sinceDays?: number,
 	stateCollector?: BranchTaskStateEntry[],
 	prefix = DEFAULT_TASK_PREFIX,
@@ -217,7 +217,7 @@ export async function buildLocalBranchTaskIndex(
 	git: GitOperations,
 	branches: string[],
 	currentBranch: string,
-	backlogDir = "backlog",
+	backlogDir = "_tasks",
 	sinceDays?: number,
 	stateCollector?: BranchTaskStateEntry[],
 	prefix = DEFAULT_TASK_PREFIX,
@@ -362,7 +362,7 @@ function chooseWinners(
 export async function findTaskInRemoteBranches(
 	git: GitOperations,
 	taskId: string,
-	backlogDir = "backlog",
+	backlogDir = "_tasks",
 	sinceDays = 30,
 	prefix = DEFAULT_TASK_PREFIX,
 ): Promise<Task | null> {
@@ -406,7 +406,7 @@ export async function findTaskInRemoteBranches(
 export async function findTaskInLocalBranches(
 	git: GitOperations,
 	taskId: string,
-	backlogDir = "backlog",
+	backlogDir = "_tasks",
 	sinceDays = 30,
 	prefix = DEFAULT_TASK_PREFIX,
 ): Promise<Task | null> {

@@ -44,14 +44,14 @@ describe("resolveBacklogDirectory", () => {
 		expect(resolution.configPath).toBe(join(testDir, "backlog.config.yml"));
 	});
 
-	it("uses root backlog.config.yml with built-in backlog folder when backlog_directory is omitted", async () => {
-		await mkdir(join(testDir, "backlog", "tasks"), { recursive: true });
+	it("uses root backlog.config.yml with built-in _tasks folder when backlog_directory is omitted", async () => {
+		await mkdir(join(testDir, "_tasks", "tasks"), { recursive: true });
 		await writeFile(join(testDir, "backlog.config.yml"), 'project_name: "Test"\n');
 
 		const resolution = resolveBacklogDirectory(testDir);
-		expect(resolution.source).toBe("backlog");
+		expect(resolution.source).toBe("_tasks");
 		expect(resolution.configSource).toBe("root");
-		expect(resolution.backlogDir).toBe("backlog");
+		expect(resolution.backlogDir).toBe("_tasks");
 		expect(resolution.configPath).toBe(join(testDir, "backlog.config.yml"));
 	});
 
@@ -78,8 +78,8 @@ describe("resolveBacklogDirectory", () => {
 		expect(resolution.configPath).toBe(join(testDir, ".backlog", "config.yml"));
 	});
 
-	it("prefers the built-in backlog folder that has a config marker", async () => {
-		await mkdir(join(testDir, "backlog"), { recursive: true });
+	it("prefers the built-in _tasks folder that has a config marker", async () => {
+		await mkdir(join(testDir, "_tasks"), { recursive: true });
 		await mkdir(join(testDir, ".backlog", "tasks"), { recursive: true });
 		await writeFile(join(testDir, ".backlog", "config.yml"), 'project_name: "Test"\n');
 

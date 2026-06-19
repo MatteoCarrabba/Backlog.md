@@ -50,7 +50,7 @@ describe("Enhanced init command", () => {
 		expect(existingConfig?.defaultEditor).toBe("vim");
 
 		// Verify backlog structure exists
-		const configExists = await Bun.file(join(tmpDir, "backlog", "config.yml")).exists();
+		const configExists = await Bun.file(join(tmpDir, "_tasks", "config.yml")).exists();
 		expect(configExists).toBe(true);
 	});
 
@@ -84,7 +84,7 @@ describe("Enhanced init command", () => {
 			milestones: [],
 			defaultStatus: "To Do",
 			dateFormat: "yyyy-mm-dd",
-			backlogDirectory: "backlog",
+			backlogDirectory: "_tasks",
 			autoCommit: false,
 			defaultEditor: "code --wait",
 		};
@@ -132,7 +132,7 @@ describe("Enhanced init command", () => {
 			defaultStatus: "Backlog",
 			dateFormat: "dd/mm/yyyy",
 			maxColumnWidth: 30,
-			backlogDirectory: "backlog",
+			backlogDirectory: "_tasks",
 			autoCommit: true,
 		};
 
@@ -218,9 +218,8 @@ describe("Enhanced init command", () => {
 			milestones: [],
 			defaultStatus: "To Do",
 			dateFormat: "yyyy-mm-dd",
-			backlogDirectory: "backlog",
+			backlogDirectory: "_tasks",
 			autoCommit: false,
-			remoteOperations: true,
 			zeroPaddedIds: 3,
 		};
 
@@ -247,9 +246,8 @@ describe("Enhanced init command", () => {
 			milestones: [],
 			defaultStatus: "To Do",
 			dateFormat: "yyyy-mm-dd",
-			backlogDirectory: "backlog",
+			backlogDirectory: "_tasks",
 			autoCommit: false,
-			remoteOperations: true,
 			zeroPaddedIds: 0,
 		};
 
@@ -276,7 +274,7 @@ describe("Enhanced init command", () => {
 			milestones: [],
 			defaultStatus: "To Do",
 			dateFormat: "yyyy-mm-dd",
-			backlogDirectory: "backlog",
+			backlogDirectory: "_tasks",
 			autoCommit: false,
 			zeroPaddedIds: 4,
 		};
@@ -317,7 +315,7 @@ describe("Enhanced init command", () => {
 			milestones: [],
 			defaultStatus: "To Do",
 			dateFormat: "yyyy-mm-dd",
-			backlogDirectory: "backlog",
+			backlogDirectory: "_tasks",
 			autoCommit: false,
 			prefixes: {
 				task: "JIRA",
@@ -344,7 +342,7 @@ describe("Enhanced init command", () => {
 			milestones: [],
 			defaultStatus: "To Do",
 			dateFormat: "yyyy-mm-dd",
-			backlogDirectory: "backlog",
+			backlogDirectory: "_tasks",
 			autoCommit: false,
 			prefixes: {
 				task: "BUG",
@@ -466,7 +464,7 @@ describe("Enhanced init command", () => {
 		});
 
 		expect(await Bun.file(join(tmpDir, ".backlog", "config.yml")).exists()).toBe(true);
-		expect(await Bun.file(join(tmpDir, "backlog", "config.yml")).exists()).toBe(false);
+		expect(await Bun.file(join(tmpDir, "_tasks", "config.yml")).exists()).toBe(false);
 	});
 
 	test("initializeProject should create a root backlog.config.yml for custom backlog directories", async () => {

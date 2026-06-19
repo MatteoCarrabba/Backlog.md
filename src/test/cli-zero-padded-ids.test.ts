@@ -48,7 +48,7 @@ describe("CLI Zero Padded IDs Feature", () => {
 		const result = await $`bun ${CLI_PATH} task create "Padded Task"`.cwd(TEST_DIR).quiet();
 		expect(result.exitCode).toBe(0);
 
-		const tasksDir = join(TEST_DIR, "backlog", "tasks");
+		const tasksDir = join(TEST_DIR, "_tasks", "tasks");
 		const files = await readdir(tasksDir);
 		expect(files.length).toBe(1);
 		expect(files[0]).toStartWith("task-001");
@@ -58,7 +58,7 @@ describe("CLI Zero Padded IDs Feature", () => {
 		const result = await $`bun ${CLI_PATH} doc create "Padded Doc"`.cwd(TEST_DIR).quiet();
 		expect(result.exitCode).toBe(0);
 
-		const docsDir = join(TEST_DIR, "backlog", "docs");
+		const docsDir = join(TEST_DIR, "_tasks", "docs");
 		const files = await readdir(docsDir);
 		expect(files.length).toBe(1);
 		expect(files[0]).toStartWith("doc-001");
@@ -68,7 +68,7 @@ describe("CLI Zero Padded IDs Feature", () => {
 		const result = await $`bun ${CLI_PATH} decision create "Padded Decision"`.cwd(TEST_DIR).quiet();
 		expect(result.exitCode).toBe(0);
 
-		const decisionsDir = join(TEST_DIR, "backlog", "decisions");
+		const decisionsDir = join(TEST_DIR, "_tasks", "decisions");
 		const files = await readdir(decisionsDir);
 		expect(files.length).toBe(1);
 		expect(files[0]).toStartWith("decision-001");
@@ -79,7 +79,7 @@ describe("CLI Zero Padded IDs Feature", () => {
 		const result = await $`bun ${CLI_PATH} task create "Second Padded Task"`.cwd(TEST_DIR).quiet();
 		expect(result.exitCode).toBe(0);
 
-		const tasksDir = join(TEST_DIR, "backlog", "tasks");
+		const tasksDir = join(TEST_DIR, "_tasks", "tasks");
 		const files = await readdir(tasksDir);
 		expect(files.length).toBe(2);
 		expect(files.some((file) => file.startsWith("task-002"))).toBe(true);
@@ -93,7 +93,7 @@ describe("CLI Zero Padded IDs Feature", () => {
 		const result = await $`bun ${CLI_PATH} task create "Padded Sub-task" -p task-001`.cwd(TEST_DIR).quiet();
 		expect(result.exitCode).toBe(0);
 
-		const tasksDir = join(TEST_DIR, "backlog", "tasks");
+		const tasksDir = join(TEST_DIR, "_tasks", "tasks");
 		const files = await readdir(tasksDir);
 		expect(files.length).toBe(2);
 		expect(files.some((file) => file.startsWith("task-001.01"))).toBe(true);

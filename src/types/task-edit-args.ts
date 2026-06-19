@@ -18,6 +18,9 @@ export interface TaskEditArgs {
 	addDocumentation?: string[];
 	removeDocumentation?: string[];
 	modifiedFiles?: string[];
+	whyThisMatters?: string;
+	whyThisMattersSet?: string;
+	whyThisMattersClear?: boolean;
 	implementationPlan?: string;
 	planSet?: string;
 	planAppend?: string[];

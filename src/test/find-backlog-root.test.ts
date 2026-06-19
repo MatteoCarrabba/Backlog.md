@@ -24,8 +24,8 @@ describe("findBacklogRoot", () => {
 	});
 
 	it("should find root when backlog/ directory with config exists at start dir", async () => {
-		await mkdir(join(testDir, "backlog", "tasks"), { recursive: true });
-		await writeFile(join(testDir, "backlog", "config.yml"), "project_name: Test\n");
+		await mkdir(join(testDir, "_tasks", "tasks"), { recursive: true });
+		await writeFile(join(testDir, "_tasks", "config.yml"), "project_name: Test\n");
 
 		const result = await findBacklogRoot(testDir);
 		expect(result).toBe(testDir);
@@ -40,7 +40,7 @@ describe("findBacklogRoot", () => {
 	});
 
 	it("should NOT find root for bare backlog/ directory without config", async () => {
-		await mkdir(join(testDir, "backlog", "tasks"), { recursive: true });
+		await mkdir(join(testDir, "_tasks", "tasks"), { recursive: true });
 
 		const result = await findBacklogRoot(testDir);
 		expect(result).toBeNull();
@@ -55,8 +55,8 @@ describe("findBacklogRoot", () => {
 	});
 
 	it("should find root from a subfolder", async () => {
-		await mkdir(join(testDir, "backlog", "tasks"), { recursive: true });
-		await writeFile(join(testDir, "backlog", "config.yml"), "project_name: Test\n");
+		await mkdir(join(testDir, "_tasks", "tasks"), { recursive: true });
+		await writeFile(join(testDir, "_tasks", "config.yml"), "project_name: Test\n");
 
 		const subfolder = join(testDir, "src", "components", "ui");
 		await mkdir(subfolder, { recursive: true });
@@ -91,8 +91,8 @@ describe("findBacklogRoot", () => {
 
 		// Create backlog with config in a subfolder (simulating monorepo)
 		const projectFolder = join(testDir, "packages", "my-project");
-		await mkdir(join(projectFolder, "backlog", "tasks"), { recursive: true });
-		await writeFile(join(projectFolder, "backlog", "config.yml"), "project_name: Test\n");
+		await mkdir(join(projectFolder, "_tasks", "tasks"), { recursive: true });
+		await writeFile(join(projectFolder, "_tasks", "config.yml"), "project_name: Test\n");
 
 		const searchDir = join(projectFolder, "src");
 		await mkdir(searchDir, { recursive: true });
@@ -103,8 +103,8 @@ describe("findBacklogRoot", () => {
 
 	it("should find git root with backlog as fallback", async () => {
 		await $`git init`.cwd(testDir).quiet();
-		await mkdir(join(testDir, "backlog", "tasks"), { recursive: true });
-		await writeFile(join(testDir, "backlog", "config.yml"), "project_name: Test\n");
+		await mkdir(join(testDir, "_tasks", "tasks"), { recursive: true });
+		await writeFile(join(testDir, "_tasks", "config.yml"), "project_name: Test\n");
 
 		const subfolder = join(testDir, "packages", "lib");
 		await mkdir(subfolder, { recursive: true });
@@ -127,14 +127,14 @@ describe("findBacklogRoot", () => {
 
 	it("should handle nested git repos - find nearest backlog root", async () => {
 		await $`git init`.cwd(testDir).quiet();
-		await mkdir(join(testDir, "backlog", "tasks"), { recursive: true });
-		await writeFile(join(testDir, "backlog", "config.yml"), "project_name: Outer\n");
+		await mkdir(join(testDir, "_tasks", "tasks"), { recursive: true });
+		await writeFile(join(testDir, "_tasks", "config.yml"), "project_name: Outer\n");
 
 		const innerProject = join(testDir, "packages", "inner");
 		await mkdir(innerProject, { recursive: true });
 		await $`git init`.cwd(innerProject).quiet();
-		await mkdir(join(innerProject, "backlog", "tasks"), { recursive: true });
-		await writeFile(join(innerProject, "backlog", "config.yml"), "project_name: Inner\n");
+		await mkdir(join(innerProject, "_tasks", "tasks"), { recursive: true });
+		await writeFile(join(innerProject, "_tasks", "config.yml"), "project_name: Inner\n");
 
 		const innerSrc = join(innerProject, "src");
 		await mkdir(innerSrc, { recursive: true });
@@ -145,8 +145,8 @@ describe("findBacklogRoot", () => {
 
 	it("should handle backlog/ with config.yaml", async () => {
 		// Create backlog structure with config.yaml instead of tasks/
-		await mkdir(join(testDir, "backlog"), { recursive: true });
-		await writeFile(join(testDir, "backlog", "config.yaml"), "name: Test");
+		await mkdir(join(testDir, "_tasks"), { recursive: true });
+		await writeFile(join(testDir, "_tasks", "config.yaml"), "name: Test");
 
 		const result = await findBacklogRoot(testDir);
 		expect(result).toBe(testDir);

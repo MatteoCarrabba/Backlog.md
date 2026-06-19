@@ -322,7 +322,7 @@ export class GitOperations {
 		}, `commit task file ${filePath}`);
 	}
 
-	async stageBacklogDirectory(backlogDir = "backlog"): Promise<string | null> {
+	async stageBacklogDirectory(backlogDir = "_tasks"): Promise<string | null> {
 		const context = await this.getPathContext(backlogDir);
 		if (context) {
 			const pathForAdd = context.relativePath === "." ? "." : context.relativePath;

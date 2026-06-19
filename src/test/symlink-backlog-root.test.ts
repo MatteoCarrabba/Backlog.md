@@ -33,7 +33,7 @@ auto_commit: false
 `,
 		);
 
-		await symlink(backlogDir, join(repoDir, "backlog"));
+		await symlink(backlogDir, join(repoDir, "_tasks"));
 
 		const core = new Core(repoDir);
 		const { task } = await core.createTaskFromInput({ title: "Symlink root task" });
@@ -65,7 +65,7 @@ auto_commit: true
 `,
 		);
 
-		await symlink(backlogDir, join(repoDir, "backlog"));
+		await symlink(backlogDir, join(repoDir, "_tasks"));
 
 		const core = new Core(repoDir);
 		await core.createTaskFromInput({ title: "Symlink root auto-commit" });

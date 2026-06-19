@@ -3,7 +3,7 @@
  */
 export const DEFAULT_DIRECTORIES = {
 	/** Main backlog directory */
-	BACKLOG: "backlog",
+	BACKLOG: "_tasks",
 	/** Hidden backlog directory */
 	HIDDEN_BACKLOG: ".backlog",
 	/** Active tasks directory */
@@ -57,7 +57,6 @@ export const WRAP_LIMIT = 72;
 
 /**
  * Default values for advanced configuration options used during project initialization.
- * Shared between CLI and browser wizard to ensure consistent defaults.
  */
 export const DEFAULT_INIT_CONFIG = {
 	bypassGitHooks: false,

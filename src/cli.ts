@@ -90,6 +90,7 @@ function hasCreateFieldFlags(options: Record<string, unknown>): boolean {
 			options.acceptanceCriteria !== undefined ||
 			options.dod !== undefined ||
 			options.dodDefaults === false ||
+			options.why !== undefined ||
 			options.plan !== undefined ||
 			options.notes !== undefined ||
 			options.finalSummary !== undefined ||
@@ -127,6 +128,8 @@ function hasEditFieldFlags(options: Record<string, unknown>): boolean {
 			options.uncheckAc !== undefined ||
 			options.uncheckDod !== undefined ||
 			options.acceptanceCriteria !== undefined ||
+			options.why !== undefined ||
+			options.clearWhy ||
 			options.plan !== undefined ||
 			options.notes !== undefined ||
 			options.finalSummary !== undefined ||
@@ -279,31 +282,6 @@ try {
 	// Fall through to normal CLI parsing on any splash error
 }
 
-function getMcpStartCwdOverrideFromArgv(argv = process.argv): string | undefined {
-	const args = argv.slice(2);
-	const mcpIndex = args.indexOf("mcp");
-	if (mcpIndex < 0 || args[mcpIndex + 1] !== "start") {
-		return undefined;
-	}
-
-	for (let i = mcpIndex + 2; i < args.length; i++) {
-		const arg = args[i];
-		if (!arg) {
-			continue;
-		}
-		if (arg === "--cwd") {
-			const next = args[i + 1]?.trim();
-			return next || undefined;
-		}
-		if (arg?.startsWith("--cwd=")) {
-			const value = arg.slice("--cwd=".length).trim();
-			return value || undefined;
-		}
-	}
-
-	return undefined;
-}
-
 // Global config migration - run before any command processing
 // Only run if we're in a backlog project (skip for init, help, version)
 const shouldRunMigration =
@@ -316,7 +294,7 @@ const shouldRunMigration =
 
 if (shouldRunMigration) {
 	try {
-		const runtimeCwd = await resolveRuntimeCwd({ cwd: getMcpStartCwdOverrideFromArgv() });
+		const runtimeCwd = await resolveRuntimeCwd();
 		const projectRoot = await findBacklogRoot(runtimeCwd.cwd);
 		if (projectRoot) {
 			const core = new Core(projectRoot);
@@ -341,7 +319,7 @@ program
 program
 	.command("init [projectName]")
 	.description("initialize backlog project in the current directory")
-	.option("--backlog-dir <path>", "backlog folder for init: backlog, .backlog, or a custom project-relative path")
+	.option("--backlog-dir <path>", "backlog folder for init: _tasks, .backlog, or a custom project-relative path")
 	.option("--config-location <location>", "config location for init: folder or root")
 	.option("--task-prefix <prefix>", "custom task prefix, letters only (default: task)")
 	.option("--no-git", "initialize without Git integration")
@@ -463,12 +441,12 @@ program
 				}
 
 				let backlogDirectory: string | undefined;
-				let backlogDirectorySource: "backlog" | ".backlog" | "custom" | undefined;
+				let backlogDirectorySource: "_tasks" | ".backlog" | "custom" | undefined;
 				let configLocation: "folder" | "root" | undefined;
 				if (!isReInitialization) {
 					const backlogResolution = core.filesystem.resolveBacklogDirectoryInfo();
 					const defaultBacklogDirectory = backlogResolution.backlogDir ?? DEFAULT_DIRECTORIES.BACKLOG;
-					const defaultBacklogSource = backlogResolution.source ?? "backlog";
+					const defaultBacklogSource = backlogResolution.source ?? "_tasks";
 					const defaultConfigLocation = backlogResolution.configSource ?? "folder";
 					const normalizedBacklogDirOption = options.backlogDir
 						? normalizeProjectBacklogDirectory(options.backlogDir)
@@ -476,7 +454,7 @@ program
 					const normalizedConfigLocation = options.configLocation?.trim().toLowerCase();
 					if (options.backlogDir && !normalizedBacklogDirOption) {
 						console.error(
-							"Invalid --backlog-dir value. Use 'backlog', '.backlog', or a project-relative path inside the project.",
+							"Invalid --backlog-dir value. Use '_tasks', '.backlog', or a project-relative path inside the project.",
 						);
 						process.exit(1);
 					}
@@ -495,7 +473,7 @@ program
 							backlogDirectorySource =
 								normalizedBacklogDirOption === DEFAULT_DIRECTORIES.BACKLOG ||
 								normalizedBacklogDirOption === DEFAULT_DIRECTORIES.HIDDEN_BACKLOG
-									? (normalizedBacklogDirOption as "backlog" | ".backlog")
+									? (normalizedBacklogDirOption as "_tasks" | ".backlog")
 									: "custom";
 						} else {
 							backlogDirectory = defaultBacklogDirectory;
@@ -514,9 +492,9 @@ program
 							initialValue: defaultBacklogSource,
 							options: [
 								{
-									label: "backlog/ (default)",
-									value: "backlog",
-									hint: "Store tasks and config in backlog/",
+									label: "_tasks/ (default)",
+									value: "_tasks",
+									hint: "Store tasks and config in _tasks/",
 								},
 								{
 									label: ".backlog/",
@@ -535,7 +513,7 @@ program
 							return;
 						}
 
-						backlogDirectorySource = locationPrompt as "backlog" | ".backlog" | "custom";
+						backlogDirectorySource = locationPrompt as "_tasks" | ".backlog" | "custom";
 						if (backlogDirectorySource === "custom") {
 							const customDirectory = await clack.text({
 								message: "Project-relative backlog directory:",
@@ -792,6 +770,7 @@ taskCmd
 	)
 	.option("--dod <item>", "add Definition of Done item (can be used multiple times)", createMultiValueAccumulator())
 	.option("--no-dod-defaults", "disable Definition of Done defaults")
+	.option("--why <text>", "add Why this matters section (Q2 importance argument)")
 	.option("--plan <text>", "add implementation plan")
 	.option("--notes <text>", "add implementation notes")
 	.option("--final-summary <text>", "add final summary")
@@ -901,6 +880,7 @@ taskCmd
 				quadrant: options.quadrant ? (String(options.quadrant).toUpperCase() as "Q1" | "Q2" | "Q3" | "Q4") : undefined,
 				...(ordinalValue !== undefined ? { ordinal: ordinalValue } : {}),
 				milestone,
+				whyThisMatters: options.why ? String(options.why) : undefined,
 				implementationPlan: options.plan ? String(options.plan) : undefined,
 				implementationNotes: options.notes ? String(options.notes) : undefined,
 				finalSummary: options.finalSummary ? String(options.finalSummary) : undefined,
@@ -1525,6 +1505,8 @@ taskCmd
 		createMultiValueAccumulator(),
 	)
 	.option("--acceptance-criteria <criteria>", "set acceptance criteria (comma-separated or use multiple times)")
+	.option("--why <text>", "set Why this matters section (replaces existing)")
+	.option("--clear-why", "remove Why this matters section")
 	.option("--plan <text>", "set implementation plan")
 	.option("--notes <text>", "set implementation notes (replaces existing)")
 	.option("--final-summary <text>", "set final summary (replaces existing)")
@@ -1782,6 +1764,12 @@ taskCmd
 		}
 		if (normalizedModifiedFiles && normalizedModifiedFiles.length > 0) {
 			editArgs.modifiedFiles = normalizedModifiedFiles;
+		}
+		if (typeof options.why === "string") {
+			editArgs.whyThisMattersSet = String(options.why);
+		}
+		if (options.clearWhy) {
+			editArgs.whyThisMattersClear = true;
 		}
 		if (typeof options.plan === "string") {
 			editArgs.planSet = String(options.plan);
@@ -3183,6 +3171,257 @@ program
 			await runOverviewCommand(core);
 		} catch (err) {
 			console.error("Failed to display project overview", err);
+			process.exitCode = 1;
+		}
+	});
+
+// Cross-project command (walks <root>/<project>/_tasks/ across multiple projects)
+program
+	.command("cross-project")
+	.description("aggregate tasks across projects under <root>/<project>/_tasks/")
+	.option("--root <dir>", "root directory to scan (defaults to $HOME/Documents)")
+	.option("--exclude-dormant", "skip projects under '<root>/Dormant Projects/'")
+	.option("--exclude-archived", "skip projects under '<root>/Archives/'")
+	.option("--include-completed", "include tasks with status 'Done' (default: skip)")
+	.option(
+		"--quadrant <quadrant>",
+		"filter by quadrant Q1|Q2|Q3|Q4 (repeatable)",
+		(value: string, previous: string[] | undefined) => {
+			const soFar = Array.isArray(previous) ? previous : previous ? [previous] : [];
+			return [...soFar, value];
+		},
+	)
+	.option("--status <name>", "filter by status (repeatable)", (value: string, previous: string[] | undefined) => {
+		const soFar = Array.isArray(previous) ? previous : previous ? [previous] : [];
+		return [...soFar, value];
+	})
+	.option("--assignee <name>", "filter by assignee (repeatable)", (value: string, previous: string[] | undefined) => {
+		const soFar = Array.isArray(previous) ? previous : previous ? [previous] : [];
+		return [...soFar, value];
+	})
+	.option(
+		"--priority <level>",
+		"filter by priority high|medium|low (repeatable)",
+		(value: string, previous: string[] | undefined) => {
+			const soFar = Array.isArray(previous) ? previous : previous ? [previous] : [];
+			return [...soFar, value];
+		},
+	)
+	.option("--plain", "human-readable markdown output (default)")
+	.option("--json", "machine-readable JSON output")
+	.option("--write <path>", "write the plain output to <path> with a regenerated-by header")
+	.option("--no-reminders", "suppress the reminders section (tasks only)")
+	.option("--reminders-only", "show only reminders, suppress tasks")
+	.option("--include-pending-reminders", "include pending (future) reminders too")
+	.action(async (options) => {
+		try {
+			const quadrants = (options.quadrant as string[] | undefined)
+				?.map((q) => q.toUpperCase())
+				.filter((q): q is "Q1" | "Q2" | "Q3" | "Q4" => q === "Q1" || q === "Q2" || q === "Q3" || q === "Q4");
+			const priorities = (options.priority as string[] | undefined)
+				?.map((p) => p.toLowerCase())
+				.filter((p): p is "high" | "medium" | "low" => p === "high" || p === "medium" || p === "low");
+
+			const { runCrossProjectCommand } = await import("./commands/cross-project.ts");
+			await runCrossProjectCommand({
+				root: options.root,
+				excludeDormant: Boolean(options.excludeDormant),
+				excludeArchived: Boolean(options.excludeArchived),
+				includeCompleted: Boolean(options.includeCompleted),
+				quadrants,
+				statuses: options.status as string[] | undefined,
+				assignees: options.assignee as string[] | undefined,
+				priorities,
+				plain: Boolean(options.plain),
+				json: Boolean(options.json),
+				write: options.write,
+				reminders: options.reminders !== false,
+				remindersOnly: Boolean(options.remindersOnly),
+				includePendingReminders: Boolean(options.includePendingReminders),
+			});
+		} catch (err) {
+			console.error("Failed to run cross-project aggregation", err);
+			process.exitCode = 1;
+		}
+	});
+
+// ----------------------------------------------------------------------------
+// `backlog reminder ...` subcommand
+// ----------------------------------------------------------------------------
+const reminderCmd = program.command("reminder").aliases(["reminders"]).description("manage time-keyed reminders");
+
+reminderCmd
+	.command("create [title...]")
+	.description("create a reminder")
+	.option("--on <date>", "surface_on date YYYY-MM-DD (required)")
+	.option("--to <target>", "surface target: brief | inbox-outbox", "brief")
+	.option("--recur <rule>", "recurrence: yearly | monthly | weekly | every-N-days")
+	.option("--recur-until <date>", "stop recurring after this YYYY-MM-DD")
+	.option("--created-by <who>", "user | agent")
+	.option("--created-by-detail <text>", "required if --created-by agent")
+	.option("--body <text>", "free-form body (defaults to empty after the title heading)")
+	.option("--then <text>", "## then block (used when promoting to a task)")
+	.action(async (titleParts: string[] | undefined, options) => {
+		const title = (titleParts ?? []).join(" ").trim();
+		if (!title) {
+			console.error("error: missing required argument 'title'");
+			process.exitCode = 1;
+			return;
+		}
+		if (!options.on) {
+			console.error("error: --on <YYYY-MM-DD> is required");
+			process.exitCode = 1;
+			return;
+		}
+		const projectRoot = await requireProjectRoot();
+		try {
+			const { cmdCreate } = await import("./commands/reminder.ts");
+			const r = await cmdCreate(projectRoot, {
+				title,
+				on: options.on,
+				to: options.to,
+				recur: options.recur,
+				recurUntil: options.recurUntil,
+				createdBy: options.createdBy,
+				createdByDetail: options.createdByDetail,
+				body: options.body,
+				then: options.then,
+			});
+			console.log(`Created ${r.id}`);
+			console.log(`File: ${r.filePath}`);
+		} catch (err) {
+			console.error(err instanceof Error ? err.message : String(err));
+			process.exitCode = 1;
+		}
+	});
+
+reminderCmd
+	.command("list")
+	.description("list reminders (default: surfaced + due-today + overdue)")
+	.option("--pending", "list pending (future) reminders instead")
+	.option("--due-on <date>", "list reminders that surface on the given YYYY-MM-DD")
+	.option("--include-archived", "also include reminders in _archived/")
+	.option("--plain", "plain text output (default)")
+	.option("--json", "machine-readable JSON")
+	.action(async (options) => {
+		const projectRoot = await requireProjectRoot();
+		try {
+			const { cmdList, formatReminderList } = await import("./commands/reminder.ts");
+			const items = await cmdList(projectRoot, {
+				pending: Boolean(options.pending),
+				dueOn: options.dueOn,
+				includeArchived: Boolean(options.includeArchived),
+			});
+			if (options.json) {
+				process.stdout.write(`${JSON.stringify(items, null, 2)}\n`);
+				return;
+			}
+			console.log(formatReminderList(items));
+		} catch (err) {
+			console.error(err instanceof Error ? err.message : String(err));
+			process.exitCode = 1;
+		}
+	});
+
+reminderCmd
+	.command("view <id>")
+	.description("view the full reminder file")
+	.option("--json", "machine-readable JSON")
+	.action(async (id: string, options) => {
+		const projectRoot = await requireProjectRoot();
+		try {
+			const { cmdView } = await import("./commands/reminder.ts");
+			const result = await cmdView(projectRoot, id);
+			if (!result) {
+				console.error(`Reminder not found: ${id}`);
+				process.exitCode = 1;
+				return;
+			}
+			if (options.json) {
+				process.stdout.write(`${JSON.stringify(result.reminder, null, 2)}\n`);
+				return;
+			}
+			console.log(`File: ${result.reminder.filePath}\n`);
+			console.log(result.raw);
+		} catch (err) {
+			console.error(err instanceof Error ? err.message : String(err));
+			process.exitCode = 1;
+		}
+	});
+
+reminderCmd
+	.command("edit <id>")
+	.description("edit a reminder's frontmatter or body in place")
+	.option("--on <date>", "new surface_on YYYY-MM-DD")
+	.option("--to <target>", "brief | inbox-outbox")
+	.option("--recur <rule>", "set or clear (use empty / 'null') the recur rule")
+	.option("--recur-until <date>", "set or clear (empty / 'null') recur_until")
+	.option("--title <text>", "replace the H1 title")
+	.option("--body <text>", "replace the body wholesale (advanced)")
+	.action(async (id: string, options) => {
+		const projectRoot = await requireProjectRoot();
+		try {
+			const { cmdEdit } = await import("./commands/reminder.ts");
+			const r = await cmdEdit(projectRoot, id, options);
+			if (!r) {
+				console.error(`Reminder not found: ${id}`);
+				process.exitCode = 1;
+				return;
+			}
+			console.log(`Updated ${r.id}`);
+		} catch (err) {
+			console.error(err instanceof Error ? err.message : String(err));
+			process.exitCode = 1;
+		}
+	});
+
+reminderCmd
+	.command("dismiss <id>")
+	.description("dismiss a reminder (one-shot: archive; recurring: advance + flip to pending)")
+	.option("--note <text>", "note to attach to the Log line (recurring only)")
+	.action(async (id: string, options) => {
+		const projectRoot = await requireProjectRoot();
+		try {
+			const { cmdDismiss } = await import("./commands/reminder.ts");
+			const result = await cmdDismiss(projectRoot, id, { note: options.note });
+			if (!result) {
+				console.error(`Reminder not found: ${id}`);
+				process.exitCode = 1;
+				return;
+			}
+			if (result.advancedTo) {
+				console.log(`${result.reminder.id} advanced to ${result.advancedTo}`);
+			} else {
+				console.log(`${result.reminder.id} dismissed; archived to ${result.archivedTo}`);
+			}
+		} catch (err) {
+			console.error(err instanceof Error ? err.message : String(err));
+			process.exitCode = 1;
+		}
+	});
+
+reminderCmd
+	.command("promote <id>")
+	.description("promote a reminder to a task using its `## then` block")
+	.option("--note <text>", "note to attach to the Log line (recurring only)")
+	.action(async (id: string, options) => {
+		const projectRoot = await requireProjectRoot();
+		try {
+			const { cmdPromote } = await import("./commands/reminder.ts");
+			const result = await cmdPromote(projectRoot, id, { note: options.note });
+			if (!result) {
+				console.error(`Reminder not found: ${id}`);
+				process.exitCode = 1;
+				return;
+			}
+			console.log(`Created task ${result.taskId} from ${result.reminder.id}`);
+			if (result.advancedTo) {
+				console.log(`${result.reminder.id} advanced to ${result.advancedTo} (recurring)`);
+			} else {
+				console.log(`${result.reminder.id} archived to ${result.archivedTo}`);
+			}
+		} catch (err) {
+			console.error(err instanceof Error ? err.message : String(err));
 			process.exitCode = 1;
 		}
 	});

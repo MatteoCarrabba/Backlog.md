@@ -20,7 +20,7 @@ async function pathExists(path: string): Promise<boolean> {
 }
 
 async function initFilesystemOnlyProject(projectName = "No Git Project"): Promise<Core> {
-	const result = await $`bun ${CLI_PATH} init ${projectName} --no-git --defaults --integration-mode none`
+	const result = await $`bun ${CLI_PATH} init ${projectName} --no-git --defaults`
 		.cwd(TEST_DIR)
 		.quiet();
 	expect(result.exitCode).toBe(0);
@@ -42,7 +42,7 @@ describe("CLI init without Git", () => {
 	});
 
 	test("initializes a filesystem-only project without creating a Git repository", async () => {
-		const result = await $`bun ${CLI_PATH} init "Filesystem Project" --no-git --defaults --integration-mode none`
+		const result = await $`bun ${CLI_PATH} init "Filesystem Project" --no-git --defaults`
 			.cwd(TEST_DIR)
 			.quiet();
 
@@ -132,11 +132,11 @@ describe("CLI init without Git", () => {
 		await $`git commit -m initial`.cwd(TEST_DIR).quiet();
 
 		await $`git checkout -b stale-backlog`.cwd(TEST_DIR).quiet();
-		await mkdir(join(TEST_DIR, "backlog", "docs"), { recursive: true });
-		await mkdir(join(TEST_DIR, "backlog", "decisions"), { recursive: true });
-		await Bun.write(join(TEST_DIR, "backlog", "docs", "doc-8 - stale.md"), "# stale\n");
-		await Bun.write(join(TEST_DIR, "backlog", "decisions", "decision-8 - stale.md"), "# stale\n");
-		await $`git add backlog`.cwd(TEST_DIR).quiet();
+		await mkdir(join(TEST_DIR, "_tasks", "docs"), { recursive: true });
+		await mkdir(join(TEST_DIR, "_tasks", "decisions"), { recursive: true });
+		await Bun.write(join(TEST_DIR, "_tasks", "docs", "doc-8 - stale.md"), "# stale\n");
+		await Bun.write(join(TEST_DIR, "_tasks", "decisions", "decision-8 - stale.md"), "# stale\n");
+		await $`git add _tasks`.cwd(TEST_DIR).quiet();
 		await $`git commit -m "add stale backlog ids"`.cwd(TEST_DIR).quiet();
 		await $`git checkout main`.cwd(TEST_DIR).quiet();
 

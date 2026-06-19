@@ -220,7 +220,7 @@ describe("atomic task creation", () => {
 		const releaseFirstWrite = createDeferred<void>();
 		let writeEntries = 0;
 		const originalWrite = Bun.write;
-		const milestonePathPrefix = `${testDir}/backlog/milestones/`.replace(/\\/g, "/");
+		const milestonePathPrefix = `${testDir}/_tasks/milestones/`.replace(/\\/g, "/");
 
 		Bun.write = (async (...args: Parameters<typeof Bun.write>) => {
 			const targetPath = String(args[0]).replace(/\\/g, "/");

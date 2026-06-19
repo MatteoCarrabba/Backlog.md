@@ -165,6 +165,8 @@ export function parseTask(content: string): Task {
 
 	// Parse other sections
 	const descriptionSection = extractStructuredSection(rawContent, STRUCTURED_SECTION_KEYS.description) || "";
+	const whyThisMattersSection =
+		extractStructuredSection(rawContent, STRUCTURED_SECTION_KEYS.whyThisMatters) || undefined;
 	const planSection = extractStructuredSection(rawContent, STRUCTURED_SECTION_KEYS.implementationPlan) || undefined;
 	const notesSection = extractStructuredSection(rawContent, STRUCTURED_SECTION_KEYS.implementationNotes) || undefined;
 	const finalSummarySection = extractStructuredSection(rawContent, STRUCTURED_SECTION_KEYS.finalSummary) || undefined;
@@ -192,6 +194,7 @@ export function parseTask(content: string): Task {
 		acceptanceCriteriaItems: structuredCriteria,
 		definitionOfDoneItems: structuredDefinitionOfDone,
 		description: descriptionSection,
+		whyThisMatters: whyThisMattersSection,
 		implementationPlan: planSection,
 		implementationNotes: notesSection,
 		finalSummary: finalSummarySection,

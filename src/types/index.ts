@@ -47,6 +47,7 @@ export interface Task {
 	modifiedFiles?: string[];
 	readonly rawContent?: string; // Raw markdown content without frontmatter (read-only: do not modify directly)
 	description?: string;
+	whyThisMatters?: string;
 	implementationPlan?: string;
 	implementationNotes?: string;
 	finalSummary?: string;
@@ -109,6 +110,7 @@ export interface TaskCreateInput {
 	documentation?: string[];
 	modifiedFiles?: string[];
 	parentTaskId?: string;
+	whyThisMatters?: string;
 	implementationPlan?: string;
 	implementationNotes?: string;
 	finalSummary?: string;
@@ -140,6 +142,8 @@ export interface TaskUpdateInput {
 	addDocumentation?: string[];
 	removeDocumentation?: string[];
 	modifiedFiles?: string[];
+	whyThisMatters?: string;
+	clearWhyThisMatters?: boolean;
 	implementationPlan?: string;
 	appendImplementationPlan?: string[];
 	clearImplementationPlan?: boolean;

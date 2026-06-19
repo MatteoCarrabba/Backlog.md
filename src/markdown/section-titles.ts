@@ -2,6 +2,7 @@ const BASE_SECTION_TITLES = [
 	"Description",
 	"Acceptance Criteria",
 	"Definition of Done",
+	"Why this matters",
 	"Implementation Plan",
 	"Implementation Notes",
 	"Final Summary",

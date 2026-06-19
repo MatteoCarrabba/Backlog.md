@@ -2,7 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 import { join, normalize } from "node:path";
 import { DEFAULT_DIRECTORIES, DEFAULT_FILES } from "../constants/index.ts";
 
-export type BacklogDirectorySource = "backlog" | ".backlog" | "custom";
+export type BacklogDirectorySource = "_tasks" | ".backlog" | "custom";
 export type BacklogConfigSource = "folder" | "root";
 
 export interface BacklogDirectoryResolution {
@@ -90,7 +90,7 @@ function resolveFolderConfigPath(backlogPath: string): string | null {
 function resolveBuiltInBacklogDirectory(projectRoot: string): {
 	backlogDir: string;
 	backlogPath: string;
-	source: "backlog" | ".backlog";
+	source: "_tasks" | ".backlog";
 } | null {
 	const defaultBacklogPath = join(projectRoot, DEFAULT_DIRECTORIES.BACKLOG);
 	const hiddenBacklogPath = join(projectRoot, DEFAULT_DIRECTORIES.HIDDEN_BACKLOG);
@@ -103,7 +103,7 @@ function resolveBuiltInBacklogDirectory(projectRoot: string): {
 		return {
 			backlogDir: DEFAULT_DIRECTORIES.BACKLOG,
 			backlogPath: defaultBacklogPath,
-			source: "backlog",
+			source: "_tasks",
 		};
 	}
 
@@ -119,7 +119,7 @@ function resolveBuiltInBacklogDirectory(projectRoot: string): {
 		return {
 			backlogDir: DEFAULT_DIRECTORIES.BACKLOG,
 			backlogPath: defaultBacklogPath,
-			source: "backlog",
+			source: "_tasks",
 		};
 	}
 
@@ -164,7 +164,7 @@ export function resolveBacklogDirectory(projectRoot: string): BacklogDirectoryRe
 			const configuredBacklogPath = join(projectRoot, configuredBacklogDir);
 			const configuredSource: BacklogDirectorySource =
 				configuredBacklogDir === DEFAULT_DIRECTORIES.BACKLOG
-					? "backlog"
+					? "_tasks"
 					: configuredBacklogDir === DEFAULT_DIRECTORIES.HIDDEN_BACKLOG
 						? ".backlog"
 						: "custom";

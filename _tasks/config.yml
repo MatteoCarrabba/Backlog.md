@@ -1,0 +1,10 @@
+project_name: "smoke-proj"
+default_status: "To Do"
+statuses: ["To Do", "In Progress", "Done"]
+labels: []
+date_format: yyyy-mm-dd hh:mm
+max_column_width: 20
+auto_commit: false
+filesystem_only: true
+bypass_git_hooks: false
+task_prefix: "back"

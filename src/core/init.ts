@@ -7,7 +7,7 @@ import type { Core } from "./backlog.ts";
 export interface InitializeProjectOptions {
 	projectName: string;
 	backlogDirectory?: string;
-	backlogDirectorySource?: "backlog" | ".backlog" | "custom";
+	backlogDirectorySource?: "_tasks" | ".backlog" | "custom";
 	configLocation?: "folder" | "root";
 	agentInstructions?: AgentInstructionFile[];
 	installClaudeAgent?: boolean;
@@ -127,8 +127,8 @@ export async function initializeProject(
 		const inferredBacklogDirectorySource = normalizedBacklogDirectory
 			? normalizedBacklogDirectory === ".backlog"
 				? ".backlog"
-				: normalizedBacklogDirectory === "backlog"
-					? "backlog"
+				: normalizedBacklogDirectory === "_tasks"
+					? "_tasks"
 					: "custom"
 			: undefined;
 		if (
@@ -151,9 +151,9 @@ export async function initializeProject(
 			normalizedBacklogDirectory ??
 			(effectiveBacklogDirectorySource === ".backlog"
 				? ".backlog"
-				: effectiveBacklogDirectorySource === "backlog"
-					? "backlog"
-					: "backlog");
+				: effectiveBacklogDirectorySource === "_tasks"
+					? "_tasks"
+					: "_tasks");
 		core.filesystem.setBacklogDirectory(selectedBacklogDirectory);
 		core.filesystem.setConfigLocation(effectiveConfigLocation);
 		await core.filesystem.ensureBacklogStructure();

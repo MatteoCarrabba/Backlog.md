@@ -52,7 +52,7 @@ describe("Cleanup functionality", () => {
 	describe("Core functionality", () => {
 		it("should create completed directory in backlog structure", async () => {
 			await core.filesystem.ensureBacklogStructure();
-			expect(core.filesystem.completedDir).toBe(join(TEST_DIR, "backlog", "completed"));
+			expect(core.filesystem.completedDir).toBe(join(TEST_DIR, "_tasks", "completed"));
 		});
 
 		it("should move Done task to completed folder", async () => {

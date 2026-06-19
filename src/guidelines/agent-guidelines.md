@@ -13,7 +13,7 @@ remains fully synchronized and up-to-date.
 - ✅ **Search**: Fuzzy search across tasks, documents, and decisions with `backlog search`
 - ✅ **Acceptance Criteria**: Granular control with add/remove/check/uncheck by index
 - ✅ **Definition of Done checklists**: Per-task DoD items with add/remove/check/uncheck
-- ✅ **Board Visualization**: Terminal-based Kanban board (`backlog board`) and web UI (`backlog browser`)
+- ✅ **Board Visualization**: Terminal-based Kanban board (`backlog board`)
 - ✅ **Git Integration**: Automatic tracking of task states across branches
 - ✅ **Dependencies**: Task relationships and subtask hierarchies
 - ✅ **Documentation & Decisions**: Structured docs and architectural decision records
@@ -66,7 +66,7 @@ remains fully synchronized and up-to-date.
 - **All task operations MUST use the Backlog.md CLI tool**
 - This ensures metadata is correctly updated and the project stays in sync
 - **Always use `--plain` flag** when listing or viewing tasks for AI-friendly text output
-- Create and update project docs through Backlog.md APIs so frontmatter and paths stay valid. For CLI users, run `backlog doc create "Title" -p guides/setup` or `backlog doc update doc-1 --content "Updated markdown"`; MCP users should use `document_create` / `document_update`.
+- Create and update project docs through the CLI so frontmatter and paths stay valid: `backlog doc create "Title" -p guides/setup` or `backlog doc update doc-1 --content "Updated markdown"`.
 - Document paths are relative to `backlog/docs/`; absolute paths and `..` traversal are rejected.
 
 ---
@@ -239,7 +239,7 @@ backlog task edit 42 --remove-ac 2 --remove-ac 4    # Remove multiple ACs (proce
 
 ### Definition of Done checklist (per-task)
 
-Definition of Done items are a second checklist in each task. Defaults come from `definition_of_done` in the project config file (`backlog/config.yml`, `.backlog/config.yml`, or `backlog.config.yml`) or from Web UI Settings, and can be disabled per task.
+Definition of Done items are a second checklist in each task. Defaults come from `definition_of_done` in the project config file (`backlog/config.yml`, `.backlog/config.yml`, or `backlog.config.yml`), and can be disabled per task.
 
 **Managing Definition of Done via CLI:**
 
@@ -626,11 +626,11 @@ Do not expect the literal sequence `\n` inside double quotes to become a newline
 
 **Example (good, not rigid):**
 ```
-Added Final Summary support across CLI/MCP/Web/TUI to separate PR summaries from progress notes.
+Added Final Summary support across CLI/TUI to separate PR summaries from progress notes.
 
 Changes:
 - Added `finalSummary` to task types and markdown section parsing/serialization (ordered after notes).
-- CLI/MCP/Web/TUI now render and edit Final Summary; plain output includes it.
+- CLI/TUI now render and edit Final Summary; plain output includes it.
 
 Tests:
 - bun test src/test/final-summary.test.ts
@@ -639,7 +639,7 @@ Tests:
 
 ### Task Images (Local Assets)
 
-Tasks may include images for screenshots, diagrams, or visual references. Local images are served automatically when using `backlog browser`.
+Tasks may include images for screenshots, diagrams, or visual references.
 
 **Storage location:**
 - Place image files under the `assets/` folder inside your backlog directory (e.g., `backlog/assets/images/screenshot.png`)
@@ -658,16 +658,13 @@ Tasks may include images for screenshots, diagrams, or visual references. Local 
 
 **Key points:**
 - The path in Markdown starts with `assets/` and maps to the backlog directory's `assets/` folder; do **not** include the backlog directory name itself
-- When `backlog browser` is running, these files are automatically available at `assets/<relative-path>`
 - You can add images to descriptions, implementation notes, or final summaries using the standard CLI commands
 
 ### Document Management
 
 > Docs are used for long-term project reference information, such as development standards, configuration guides, architecture documentation, etc. They differ from `tasks/` (specific tasks), `decisions/` (decision records), and `drafts/` (drafts).
 
-Use Backlog.md public interfaces for document creation and updates so IDs, frontmatter, paths, and search metadata stay consistent.
-
-#### CLI Usage
+Use the Backlog.md CLI for document creation and updates so IDs, frontmatter, paths, and search metadata stay consistent.
 
 The CLI supports creating, updating, listing, and viewing documents.
 
@@ -694,18 +691,12 @@ backlog doc list
 backlog doc view doc-1
 ```
 
-#### MCP / API Usage
-
-- Use `document_create` to create documents with title, content, optional type/tags, and optional docs-directory-relative path.
-- Use `document_update` to update document content, title, type, tags, or path while preserving document metadata.
-- Document responses include the persisted docs-relative file path so agents can reference the created file without scanning source internals.
-
 #### Key Rules
 
 - Document paths are relative to `backlog/docs/`; absolute paths and `..` traversal are rejected.
 - Supported document types are `readme`, `guide`, `specification`, and `other`.
 - Document IDs are global across the entire docs tree, including nested subfolders.
-- Prefer CLI, MCP, or Web document APIs over ad-hoc file writes so frontmatter and metadata remain valid.
+- Prefer the CLI over ad-hoc file writes so frontmatter and metadata remain valid.
 
 ### Task Operations
 
